@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet, useParams } from 'react-router';
 import { Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { useBucket, useBuckets } from '@/hooks/useApi';
 import { useBucketCan } from '@/hooks/usePermissions';
 import { toast } from 'sonner';
 import type { GarageBucketDetails } from '@/types';
+import { PageFallback } from './page-fallback';
 
 interface TabSpec {
   to: string;
@@ -100,7 +102,9 @@ export function BucketDetailShell() {
       </nav>
 
       <div className="min-w-0">
-        <Outlet />
+        <Suspense fallback={<PageFallback />}>
+          <Outlet />
+        </Suspense>
       </div>
     </div>
   );

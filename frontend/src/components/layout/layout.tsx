@@ -1,12 +1,13 @@
 import { Outlet, useLocation, useParams } from 'react-router';
 import { Sidebar } from './sidebar';
 import { TopBar } from './top-bar';
-import { useState, useMemo } from 'react';
+import { Suspense, useState, useMemo } from 'react';
 import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { BreadcrumbItem } from '@/components/ui/breadcrumb';
 import { usePermissions } from '@/hooks/usePermissions';
 import { NoAccess } from '@/pages/NoAccess';
+import { PageFallback } from './page-fallback';
 
 function useCrumbs(): BreadcrumbItem[] {
   const location = useLocation();
@@ -65,7 +66,13 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar crumbs={crumbs} />
         <main className="flex-1 overflow-y-auto scrollbar-thin">
-          {noAccess ? <NoAccess /> : <Outlet />}
+          {noAccess ? (
+            <NoAccess />
+          ) : (
+            <Suspense fallback={<PageFallback />}>
+              <Outlet />
+            </Suspense>
+          )}
         </main>
       </div>
     </div>
