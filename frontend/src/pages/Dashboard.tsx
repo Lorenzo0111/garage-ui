@@ -12,6 +12,7 @@ import { formatBytes, formatCount } from '@/lib/file-utils';
 import { sortItems } from '@/lib/sort-utils';
 import { cn } from '@/lib/utils';
 import type { AccessKey, Bucket, ClusterHealth, ClusterNode } from '@/types';
+import { Figures } from '@/components/ui/figures';
 
 
 const LARGEST_ROWS = 8;
@@ -148,31 +149,6 @@ function formatAgo(secs: number) {
   if (secs < 5400) return `${Math.round(secs / 60)} min ago`;
   if (secs < 129600) return `${Math.round(secs / 3600)} h ago`;
   return `${Math.round(secs / 86400)} days ago`;
-}
-
-// ------------------------------------------------------------------ figures
-
-function Figures({ items }: { items: { label: string; value: string; detail?: string; tone?: 'warn' }[] }) {
-  return (
-    <dl className="mx-6 grid grid-cols-2 border-y border-[var(--border)] lg:mx-8 lg:grid-cols-4">
-      {items.map((f, i) => (
-        <div
-          key={f.label}
-          className={cn(
-            'px-0 py-4 sm:px-5',
-            i % 2 === 1 && 'border-l border-[var(--border)] pl-5',
-            i >= 2 && 'border-t border-[var(--border)] lg:border-t-0',
-            i === 2 && 'lg:border-l lg:pl-5',
-            i === 0 && 'sm:pl-0',
-          )}
-        >
-          <dt className="text-[12.5px] text-[var(--muted-foreground)]">{f.label}</dt>
-          <dd className={cn('type-heading tabular mt-1 text-[24px]', f.tone === 'warn' && 'text-[var(--warn)]')}>{f.value}</dd>
-          {f.detail && <dd className="mt-0.5 text-[12.5px] text-[var(--muted-foreground)]">{f.detail}</dd>}
-        </div>
-      ))}
-    </dl>
-  );
 }
 
 // ---------------------------------------------------------- needs attention
