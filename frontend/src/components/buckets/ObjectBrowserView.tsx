@@ -296,6 +296,7 @@ export function ObjectBrowserView({
               variant={deepSearch ? 'primary' : 'secondary'}
               onClick={() => onDeepSearchChange(!deepSearch)}
               aria-pressed={deepSearch}
+              aria-label="Deep search"
               title={
                 deepSearch
                   ? 'Deep search: ON. Matches names anywhere and descends into subfolders. Scans the bucket, results may be partial on very large buckets. Click for fast prefix search.'
@@ -313,6 +314,7 @@ export function ObjectBrowserView({
                 onClick={handleRequestBulkDelete}
                 disabled={selectedCount === 0}
                 title={selectedCount === 0 ? 'Select items to delete' : `Delete ${selectedCount} selected item(s)`}
+                aria-label={selectedCount === 0 ? 'Delete selected' : `Delete ${selectedCount} selected`}
                 variant="secondary"
                 className="flex-1 text-[var(--destructive)] hover:border-[var(--destructive)] sm:flex-initial"
               >
@@ -321,7 +323,7 @@ export function ObjectBrowserView({
               </Button>
             )}
             {onUploadFiles && (
-              <Button variant="secondary" onClick={() => setShowUploadZone(!showUploadZone)} className="flex-1 sm:flex-initial">
+              <Button variant="secondary" onClick={() => setShowUploadZone(!showUploadZone)} className="flex-1 sm:flex-initial" aria-label="Upload" aria-expanded={showUploadZone}>
                 <Upload className="h-4 w-4" />
                 <span className="hidden sm:inline">Upload</span>
               </Button>
@@ -332,13 +334,14 @@ export function ObjectBrowserView({
                 onClick={() => setLinkTarget({ key: currentPath, kind: 'upload' })}
                 className="flex-1 sm:flex-initial"
                 title="Let someone without an account upload a file"
+                aria-label="Create upload link"
               >
                 <Link2 className="h-4 w-4" />
                 <span className="hidden sm:inline">Upload link</span>
               </Button>
             )}
             {onCreateDirectory && (
-              <Button variant="secondary" onClick={() => setCreateDirDialogOpen(true)} className="flex-1 sm:flex-initial">
+              <Button variant="secondary" onClick={() => setCreateDirDialogOpen(true)} className="flex-1 sm:flex-initial" aria-label="New folder">
                 <FolderPlus className="h-4 w-4" />
                 <span className="hidden sm:inline">New folder</span>
               </Button>

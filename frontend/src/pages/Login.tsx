@@ -5,6 +5,7 @@ import { BasicLoginForm } from '@/components/auth/BasicLoginForm';
 import { OIDCLoginView } from '@/components/auth/OIDCLoginView';
 import { TokenLoginForm } from '@/components/auth/TokenLoginForm';
 import { LoadingSpinner } from '@/components/auth/LoadingSpinner';
+import { AuthFrame } from '@/components/auth/AuthFrame';
 
 export function Login() {
   const { config, isLoading, initialize, isAuthenticated } = useAuthStore();
@@ -45,22 +46,18 @@ export function Login() {
   // Token-only auth (zero-config fallback)
   if (showToken && !showAdmin && !showOIDC) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <div className="w-full max-w-md">
-          <TokenLoginForm />
-        </div>
-      </div>
+      <AuthFrame description="Enter the admin token of your Garage cluster.">
+        <TokenLoginForm />
+      </AuthFrame>
     );
   }
 
   // Both admin and OIDC enabled
   if (showAdmin && showOIDC) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <div className="w-full max-w-md">
-          <BasicLoginForm showOIDC={true} config={config} />
-        </div>
-      </div>
+      <AuthFrame description="Use your console account or single sign-on.">
+        <BasicLoginForm showOIDC={true} config={config} />
+      </AuthFrame>
     );
   }
 
@@ -72,11 +69,9 @@ export function Login() {
   // Only admin
   if (showAdmin) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <div className="w-full max-w-md">
-          <BasicLoginForm />
-        </div>
-      </div>
+      <AuthFrame description="Use the console account set in the Garage UI configuration.">
+        <BasicLoginForm />
+      </AuthFrame>
     );
   }
 

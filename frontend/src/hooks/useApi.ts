@@ -59,7 +59,7 @@ export function useGrantBucketPermission() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.buckets.detail(variables.bucketName) });
       queryClient.invalidateQueries({ queryKey: queryKeys.accessKeys.all });
-      toast.success('Permissions granted successfully');
+      toast.success('Saved permissions');
     },
   });
 }

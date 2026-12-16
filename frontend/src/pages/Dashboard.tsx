@@ -67,9 +67,14 @@ function CapacityStrip({ nodes }: { nodes: ClusterNode[] }) {
         )}
       </div>
 
-      <div className="mt-4 flex w-full gap-1.5" role="list" aria-label="Zones">
+      <div className="mt-4 flex w-full flex-col gap-4 sm:flex-row sm:gap-1.5" role="list" aria-label="Zones">
         {zones.map((z) => (
-          <div key={z.zone} role="listitem" className="min-w-0" style={{ flex: `${z.weight} 1 0` }}>
+          <div
+            key={z.zone}
+            role="listitem"
+            className="min-w-0 sm:[flex:var(--zone-weight)_1_0]"
+            style={{ '--zone-weight': z.weight } as React.CSSProperties}
+          >
             <div className="mb-1.5 flex items-baseline justify-between gap-2 border-b border-[var(--foreground)] pb-1">
               <span className="truncate text-[13px] font-semibold">{z.zone}</span>
               <span className="shrink-0 text-[12px] text-[var(--muted-foreground)]">{plural(z.nodes.length, 'node')}</span>
@@ -317,7 +322,7 @@ function LargestBuckets({ buckets, total }: { buckets: Bucket[]; total: number }
             const share = total > 0 ? (size / total) * 100 : 0;
             return (
               <tr key={b.name} className="border-b border-[var(--border)] last:border-0">
-                <td className="max-w-0 py-2.5 pr-4 sm:w-[38%]">
+                <td className="w-full max-w-0 py-2.5 pr-4 sm:w-[38%]">
                   <Link to={`/buckets/${b.name}/objects`} className="block truncate font-medium hover:underline hover:decoration-[var(--signal)] hover:decoration-2 hover:underline-offset-4">
                     {b.name}
                   </Link>
@@ -330,7 +335,7 @@ function LargestBuckets({ buckets, total }: { buckets: Bucket[]; total: number }
                     <span className="tabular w-11 text-right text-[12px] text-[var(--muted-foreground)]">{share < 0.1 && share > 0 ? '<0.1' : share.toFixed(1)}%</span>
                   </div>
                 </td>
-                <td className="tabular whitespace-nowrap py-2.5 pr-4 text-right text-[var(--muted-foreground)]">
+                <td className="tabular hidden whitespace-nowrap py-2.5 pr-4 text-right text-[var(--muted-foreground)] sm:table-cell">
                   {b.objectCount != null ? plural(b.objectCount, 'object') : ''}
                 </td>
                 <td className="tabular whitespace-nowrap py-2.5 text-right font-medium">{formatBytes(size, 1)}</td>

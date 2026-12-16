@@ -1,43 +1,18 @@
 import { useAuthStore } from '@/store/auth-store';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { LogIn } from 'lucide-react';
+import { AuthFrame } from './AuthFrame';
 
 export function OIDCLoginView() {
   const { config, loginOIDC } = useAuthStore();
-
-  const providerName = config?.oidc.provider || 'OIDC Provider';
+  const providerName = config?.oidc.provider || 'single sign-on';
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <div className="flex items-center justify-center mb-4">
-            <img
-              src="/garage.png"
-              alt="Garage Logo"
-              className="h-16 w-16 object-contain"
-            />
-          </div>
-          <CardTitle className="text-2xl text-center">Sign in to Garage UI</CardTitle>
-          <CardDescription className="text-center">
-            Authenticate using your {providerName} account
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button
-            onClick={loginOIDC}
-            className="w-full"
-            size="lg"
-          >
-            <LogIn className="mr-2 h-5 w-5" />
-            Continue with {providerName}
-          </Button>
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            You will be redirected to {providerName} to complete the sign-in process
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthFrame description={`Use your ${providerName} account. You'll come back here once you're signed in.`}>
+      <Button onClick={loginOIDC} className="w-full" size="lg">
+        <LogIn />
+        Continue with {providerName}
+      </Button>
+    </AuthFrame>
   );
 }

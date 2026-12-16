@@ -1,5 +1,4 @@
-import { CheckCircle, Upload, AlertCircle, Loader2 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 import type { UploadTask } from '@/types';
 
 interface UploadProgressProps {
@@ -17,7 +16,7 @@ export function UploadProgress({ tasks }: UploadProgressProps) {
 
   // Find currently uploading file
   const currentFile = tasks.find(t => t.status === 'uploading');
-  const currentFileName = currentFile?.key.split('/').pop() || currentFile?.key || 'Processing...';
+  const currentFileName = currentFile?.key.split('/').pop() || currentFile?.key || 'Preparing…';
 
   // File-based progress plus contribution from current upload
   const baseProgress = (processedCount / totalCount) * 100;
@@ -26,90 +25,55 @@ export function UploadProgress({ tasks }: UploadProgressProps) {
     : 0;
   const overallProgress = Math.min(baseProgress + currentFileContribution, 100);
 
+  const state = allDone ? (errorCount > 0 ? 'partial' : 'done') : 'running';
+
   return (
-    <Card className="border-primary/20 shadow-md">
-      <CardContent className="pt-6">
-        <div className="space-y-4">
-          {/* Header with icon and status */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className={`flex h-10 w-10 items-center justify-center rounded-lg flex-shrink-0 ${
-                allDone
-                  ? 'bg-green-500/10 dark:bg-green-500/20'
-                  : errorCount > 0
-                    ? 'bg-yellow-500/10 dark:bg-yellow-500/20'
-                    : 'bg-primary/10 dark:bg-primary/20'
-              }`}>
-                {allDone ? (
-                  <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-500" />
-                ) : errorCount > 0 ? (
-                  <AlertCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-500" />
-                ) : (
-                  <Loader2 className="h-5 w-5 text-primary animate-spin" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="font-semibold text-sm">
-                  {allDone ? 'Upload Complete' : 'Uploading Files'}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {processedCount} of {totalCount} files
-                </div>
-              </div>
-            </div>
-            <div className="text-right flex-shrink-0">
-              <div className={`text-2xl font-bold tabular-nums ${
-                allDone ? 'text-green-600 dark:text-green-500' : 'text-primary'
-              }`}>
-                {Math.round(overallProgress)}%
-              </div>
-            </div>
-          </div>
-
-          {/* Progress bar with gradient */}
-          <div className="space-y-2">
-            {!allDone && currentFile && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Upload className="h-3.5 w-3.5 flex-shrink-0" />
-                <span className="truncate flex-1" title={currentFileName}>
-                  {currentFileName}
-                </span>
-              </div>
-            )}
-            <div className="relative w-full bg-secondary rounded-full h-3 overflow-hidden">
-              <div
-                className={`h-full transition-all duration-300 ease-out relative bg-green-500 dark:bg-green-600`}
-                style={{ width: `${overallProgress}%` }}
-              >
-                {/* Animated shimmer effect */}
-                {!allDone && overallProgress > 0 && (
-                  <div
-                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 dark:via-white/25 to-transparent animate-shimmer"
-                  />
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Error indicator with icon */}
-          {errorCount > 0 && (
-            <div className="flex items-center gap-2 text-xs bg-red-500/10 dark:bg-red-500/20 text-red-700 dark:text-red-400 rounded-md px-3 py-2 border border-red-200 dark:border-red-900/50">
-              <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
-              <span>
-                {errorCount} file{errorCount > 1 ? 's' : ''} failed to upload
-              </span>
-            </div>
-          )}
-
-          {/* Success message */}
-          {allDone && errorCount === 0 && (
-            <div className="flex items-center gap-2 text-xs bg-green-500/10 dark:bg-green-500/20 text-green-700 dark:text-green-400 rounded-md px-3 py-2 border border-green-200 dark:border-green-900/50">
-              <CheckCircle className="h-3.5 w-3.5 flex-shrink-0" />
-              <span>All files uploaded successfully</span>
-            </div>
+    <div role="status" aria-live="polite" className="rounded-md border border-[var(--border)] bg-[var(--card)] px-4 py-3">
+      <div className="flex items-center gap-3">
+        {state === 'done' ? (
+          <CheckCircle className="h-4 w-4 shrink-0 text-[var(--ok)]" />
+        ) : state === 'partial' ? (
+          <AlertCircle className="h-4 w-4 shrink-0 text-[var(--warn)]" />
+        ) : (
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--muted-foreground)]" />
+        )}
+        <div className="min-w-0 flex-1 text-[13.5px]">
+          <span className="font-medium">
+            {state === 'running'
+              ? `Uploading ${processedCount + 1} of ${totalCount}`
+              : state === 'done'
+                ? `Uploaded ${totalCount} file${totalCount === 1 ? '' : 's'}`
+                : `Uploaded ${completedCount} of ${totalCount}. ${errorCount} failed`}
+          </span>
+          {state === 'running' && currentFile && (
+            <span className="ml-2 truncate font-mono text-[12.5px] text-[var(--muted-foreground)]" title={currentFile.key}>
+              {currentFileName}
+            </span>
           )}
         </div>
-      </CardContent>
-    </Card>
+        <span className="type-heading tabular shrink-0 text-[15px]">{Math.round(overallProgress)}%</span>
+      </div>
+      <div
+        className="mt-2.5 h-1.5 w-full overflow-hidden rounded-[1px] bg-[var(--input)]"
+        role="progressbar"
+        aria-valuenow={Math.round(overallProgress)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="Upload progress"
+      >
+        <div
+          className="h-full transition-[width] duration-300 ease-out"
+          style={{
+            width: `${overallProgress}%`,
+            background: state === 'partial' ? 'var(--warn)' : state === 'done' ? 'var(--ok)' : 'var(--signal)',
+          }}
+        />
+      </div>
+      {errorCount > 0 && (
+        <p className="mt-2 text-[12.5px] text-[var(--destructive)]">
+          {errorCount} file{errorCount > 1 ? 's' : ''} could not be uploaded. Check your permissions and the bucket quota, then try again.
+        </p>
+      )}
+    </div>
   );
 }

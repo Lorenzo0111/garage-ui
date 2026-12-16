@@ -616,7 +616,7 @@ export function AccessControl() {
               </DialogHeader>
               <DialogBody className="space-y-5">
                 <div className="space-y-1.5">
-                  <label className="text-[12px] font-medium uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
+                  <label className="text-[13px] font-medium text-[var(--muted-foreground)]">
                     Key name
                   </label>
                   <div className="text-[14px] font-medium">{newlyCreatedKey.name}</div>
@@ -628,7 +628,7 @@ export function AccessControl() {
                   breakAll
                 />
                 <div className="flex gap-3 rounded-lg border border-[var(--accent-primary-border)] bg-[var(--accent-primary-soft)] px-3.5 py-3">
-                  <AlertTriangle className="h-4 w-4 flex-shrink-0 text-[var(--primary)] mt-0.5" />
+                  <AlertTriangle className="h-4 w-4 flex-shrink-0 text-[var(--warn)] mt-0.5" />
                   <div className="space-y-0.5">
                     <p className="text-[13.5px] font-medium text-[var(--foreground)]">
                       Save this key now
@@ -832,7 +832,7 @@ export function AccessControl() {
           </DialogHeader>
           <DialogBody className="space-y-6">
             <div className="space-y-2">
-              <label className="text-[12px] font-medium uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
+              <label className="text-[13px] font-medium text-[var(--muted-foreground)]">
                 Status
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -916,7 +916,7 @@ export function AccessControl() {
             {/* Meta strip */}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-sunken)] px-4 py-3">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
+                <span className="text-[12.5px] text-[var(--muted-foreground)]">
                   Status
                 </span>
                 <Badge variant={viewingKey?.status === 'active' ? 'success' : 'neutral'}>
@@ -925,7 +925,7 @@ export function AccessControl() {
               </div>
               <div className="flex items-center gap-2 text-[13px] text-[var(--muted-foreground)]">
                 <Calendar className="h-3.5 w-3.5" />
-                <span className="text-[11px] font-medium uppercase tracking-[0.06em]">Created</span>
+                <span className="text-[12.5px]">Created</span>
                 <span className="text-[var(--foreground)]">
                   {viewingKey && formatDate(viewingKey.createdAt)}
                 </span>
@@ -933,7 +933,7 @@ export function AccessControl() {
               {viewingKey?.expiration && (
                 <div className="flex items-center gap-2 text-[13px] text-[var(--muted-foreground)]">
                   <Calendar className="h-3.5 w-3.5" />
-                  <span className="text-[11px] font-medium uppercase tracking-[0.06em]">Expires</span>
+                  <span className="text-[12.5px]">Expires</span>
                   <span className="text-[var(--foreground)]">{formatDate(viewingKey.expiration)}</span>
                 </div>
               )}
@@ -958,7 +958,7 @@ export function AccessControl() {
             {/* Bucket Permissions */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-[12px] font-medium uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
+                <label className="text-[13px] font-medium text-[var(--muted-foreground)]">
                   Bucket permissions
                 </label>
                 {viewingKey && viewingKey.permissions.length > 0 && (
@@ -1096,7 +1096,7 @@ export function AccessControl() {
                   const hasAny = current && (current.read || current.write || current.owner);
                   return (
                     <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-sunken)] px-3.5 py-3">
-                      <div className="text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
+                      <div className="text-[12.5px] text-[var(--muted-foreground)]">
                         Currently granted
                       </div>
                       {hasAny ? (
@@ -1118,7 +1118,7 @@ export function AccessControl() {
 
             {editingKey && editingKey.permissions.length > 0 && (
               <div className="space-y-1.5">
-                <label className="text-[12px] font-medium uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
+                <label className="text-[13px] font-medium text-[var(--muted-foreground)]">
                   All bucket permissions for this key
                 </label>
                 <div className="max-h-48 divide-y divide-[var(--border)] overflow-y-auto rounded-md border border-[var(--border)]">

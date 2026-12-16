@@ -36,7 +36,7 @@ function StatusRow({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
     <li className="flex items-start gap-2 text-[13.5px]">
       {ok ? (
-        <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--primary)]" />
+        <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--muted-foreground)]" />
       ) : (
         <X className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
       )}
@@ -148,7 +148,7 @@ export function CreateBucketDialog({
                 <CredentialField label="Access Key ID" value={result.key.accessKeyId} breakAll />
                 <CredentialField label="Secret Access Key" value={result.key.secretKey} breakAll />
                 <div className="flex gap-3 rounded-lg border border-[var(--accent-primary-border)] bg-[var(--accent-primary-soft)] px-3.5 py-3">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--primary)]" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--warn)]" />
                   <div className="space-y-0.5">
                     <p className="text-[13.5px] font-medium text-[var(--foreground)]">
                       Save this key now
@@ -198,7 +198,7 @@ export function CreateBucketDialog({
                 }
               }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-[var(--muted-foreground)]">
               Must be unique and follow DNS naming conventions
             </p>
           </div>

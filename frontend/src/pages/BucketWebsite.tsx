@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Globe } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { useBuckets } from '@/hooks/useApi';
 import { bucketsApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
+import { Field, Notice, PageBody } from '@/components/ui/section';
+import { Section } from '@/components/ui/section';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
 
@@ -42,18 +43,18 @@ export function BucketWebsite() {
   }
 
   if (isLoading) {
-    return <div className="px-7 py-6 text-[13.5px] text-[var(--muted-foreground)]">Loading…</div>;
+    return <PageBody className="text-[13.5px] text-[var(--muted-foreground)]">Loading…</PageBody>;
   }
   if (!bucket) {
     return (
-      <div className="px-7 py-6">
+      <PageBody>
         <EmptyState
           icon={<AlertTriangle />}
           tone="neutral"
           title="Bucket not found"
-          description="The bucket you're looking for doesn't exist or you don't have access."
+          description="No bucket has this name, or your account can't see it."
         />
-      </div>
+      </PageBody>
     );
   }
 
@@ -75,7 +76,7 @@ export function BucketWebsite() {
         errorDocument: enabled && errorDocument ? errorDocument : undefined,
       });
       await queryClient.invalidateQueries({ queryKey: ['buckets'] });
-      toast.success(disabling ? 'Website disabled' : 'Website configuration updated');
+      toast.success(disabling ? 'Turned off the website' : 'Saved website settings');
     } catch {
       // error toast handled by axios interceptor
     } finally {
@@ -86,70 +87,58 @@ export function BucketWebsite() {
   const saveDisabled = saving || (enabled && !indexDocument);
 
   return (
-    <div className="px-7 py-6">
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--card)]">
-        <header className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-3">
-          <Globe className="h-4 w-4 text-[var(--primary)]" />
-          <h2 className="text-[15px] font-semibold">Static website hosting</h2>
-        </header>
-
-        <div className="space-y-6 px-5 py-5">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-[14px] font-medium">Website access</p>
-              <p className="mt-0.5 text-[12.5px] text-[var(--muted-foreground)]">
-                Allow public HTTP access to bucket objects
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Badge variant={enabled ? 'primary' : 'neutral'}>
-                {enabled ? 'Enabled' : 'Disabled'}
-              </Badge>
-              <Switch checked={enabled} onCheckedChange={setEnabled} />
-            </div>
-          </div>
+    <PageBody>
+      <Section
+        title="Static website"
+        description="Garage's web endpoint serves the bucket's objects as a public website, with no S3 signature needed."
+      >
+        <form
+          className="max-w-xl space-y-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!saveDisabled) void handleSave();
+          }}
+        >
+          <label className="flex items-center gap-3">
+            <Switch checked={enabled} onCheckedChange={setEnabled} />
+            <span>
+              <span className="block text-[13.5px] font-medium">Serve this bucket as a website</span>
+              <span className="block text-[12.5px] text-[var(--muted-foreground)]">
+                Anyone who knows the address can read every object in it.
+              </span>
+            </span>
+          </label>
 
           {enabled && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-[13.5px] font-medium">
-                  Index document <span className="text-[var(--destructive)]">*</span>
-                </label>
-                <Input
-                  value={indexDocument}
-                  onChange={(e) => setIndexDocument(e.target.value)}
-                  placeholder="index.html"
-                />
-                <p className="text-[12.5px] text-[var(--muted-foreground)]">
-                  The file served when a directory is requested (e.g. index.html)
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-[13.5px] font-medium">Error document</label>
-                <Input
-                  value={errorDocument}
-                  onChange={(e) => setErrorDocument(e.target.value)}
-                  placeholder="404.html (optional)"
-                />
-                <p className="text-[12.5px] text-[var(--muted-foreground)]">
-                  The file served when an object is not found (optional)
-                </p>
-              </div>
-            </div>
+            <>
+              <Field label="Index document" htmlFor="web-index" hint="Served for a request that ends in a folder, such as / or /blog/.">
+                <Input id="web-index" value={indexDocument} onChange={(e) => setIndexDocument(e.target.value)} placeholder="index.html" className="font-mono text-[13px]" required />
+              </Field>
+              <Field label="Error document" htmlFor="web-error" hint="Served with a 404 when nothing matches. Leave empty for Garage's default page.">
+                <Input id="web-error" value={errorDocument} onChange={(e) => setErrorDocument(e.target.value)} placeholder="404.html" className="font-mono text-[13px]" />
+              </Field>
+              <Notice tone="info">
+                Garage picks the bucket from the request's host name. Point a domain at the web endpoint and add the
+                same domain as a global name on the Settings tab, or use the bucket name under the root domain set in
+                garage.toml.
+              </Notice>
+            </>
           )}
-          <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-4">
-          <Button variant="secondary" onClick={handleReset} disabled={saving}>Reset</Button>
-          <Button
-            onClick={handleSave}
-            variant={disabling ? 'destructive' : 'primary'}
-            disabled={saveDisabled}
-          >
-            {saving ? 'Saving…' : disabling ? 'Disable website' : 'Save changes'}
-          </Button>
+
+          {disabling && (
+            <Notice tone="warn">Saving takes the site offline. The objects stay in the bucket.</Notice>
+          )}
+
+          <div className="flex gap-2">
+            <Button type="submit" variant={disabling ? 'destructive' : 'primary'} disabled={saveDisabled}>
+              {saving ? 'Saving…' : disabling ? 'Turn off website' : 'Save changes'}
+            </Button>
+            <Button type="button" variant="ghost" onClick={handleReset} disabled={saving}>
+              Discard changes
+            </Button>
           </div>
-        </div>
-      </section>
-    </div>
+        </form>
+      </Section>
+    </PageBody>
   );
 }

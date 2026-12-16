@@ -1,195 +1,178 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { KeyRound, ShieldCheck } from 'lucide-react';
 import { useAccessKeys, useGrantBucketPermission } from '@/hooks/useApi';
 import type { AccessKey } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectOption } from '@/components/ui/select';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Badge } from '@/components/ui/badge';
-import { toast } from 'sonner';
+import { Field, PageBody, Section } from '@/components/ui/section';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
-// Stable fallback so the render-adjust below doesn't see a fresh array
-// identity on every render while the keys are still loading.
+// Stable fallback so derived lists don't change identity while keys load.
 const NO_KEYS: AccessKey[] = [];
+
+type Perms = { read: boolean; write: boolean; owner: boolean };
+const FLAGS: { flag: keyof Perms; label: string; description: string }[] = [
+  { flag: 'read', label: 'Read', description: 'List and download objects.' },
+  { flag: 'write', label: 'Write', description: 'Upload, overwrite and delete objects.' },
+  {
+    flag: 'owner',
+    label: 'Owner',
+    description: 'Change bucket settings such as lifecycle, CORS and website hosting. Does not include read or write.',
+  },
+];
 
 export function BucketPermissions() {
   const { bucketName = '' } = useParams<{ bucketName: string }>();
-  const { data: availableKeys = NO_KEYS } = useAccessKeys();
+  const { data: keys = NO_KEYS, isLoading } = useAccessKeys();
   const grant = useGrantBucketPermission();
 
-  const [selectedKey, setSelectedKey] = useState('');
-  const [read, setRead] = useState(false);
-  const [write, setWrite] = useState(false);
-  const [owner, setOwner] = useState(false);
+  const permsOf = (k: AccessKey) => k.permissions.find((p) => p.bucketName === bucketName || p.bucketId === bucketName);
+  const granted = keys.filter((k) => {
+    const p = permsOf(k);
+    return p && (p.read || p.write || p.owner);
+  });
+  const others = keys.filter((k) => !granted.includes(k));
 
-  // Prefill the checkboxes from the selected key's existing grant (adjust
-  // during render, not an effect).
-  const [prevSync, setPrevSync] = useState({ selectedKey, availableKeys, bucketName });
-  if (
-    prevSync.selectedKey !== selectedKey ||
-    prevSync.availableKeys !== availableKeys ||
-    prevSync.bucketName !== bucketName
-  ) {
-    setPrevSync({ selectedKey, availableKeys, bucketName });
-    if (!selectedKey) {
-      setRead(false); setWrite(false); setOwner(false);
-    } else {
-      const key = availableKeys.find((k) => k.accessKeyId === selectedKey);
-      const existing = key?.permissions.find(
-        (p) => p.bucketName === bucketName || p.bucketId === bucketName,
-      );
-      setRead(existing?.read ?? false);
-      setWrite(existing?.write ?? false);
-      setOwner(existing?.owner ?? false);
+  const [newKey, setNewKey] = useState('');
+  const [newPerms, setNewPerms] = useState<Perms>({ read: true, write: false, owner: false });
+  const [revoking, setRevoking] = useState<AccessKey | null>(null);
+
+  const save = (accessKeyId: string, permissions: Perms) =>
+    grant.mutateAsync({ bucketName, accessKeyId, permissions }).catch(() => {
+      /* the axios interceptor shows the error */
+    });
+
+  const toggle = (k: AccessKey, flag: keyof Perms) => {
+    const p = permsOf(k)!;
+    const next = { read: p.read, write: p.write, owner: p.owner, [flag]: !p[flag] };
+    if (!next.read && !next.write && !next.owner) {
+      setRevoking(k);
+      return;
     }
-  }
-
-  const canSubmit = !!selectedKey && (read || write || owner) && !grant.isPending;
-
-  const onGrant = async () => {
-    if (!selectedKey) { toast.error('Please select an access key'); return; }
-    if (!read && !write && !owner) { toast.error('Please select at least one permission'); return; }
-    try {
-      await grant.mutateAsync({
-        bucketName,
-        accessKeyId: selectedKey,
-        permissions: { read, write, owner },
-      });
-      setSelectedKey(''); setRead(false); setWrite(false); setOwner(false);
-    } catch {
-      // error toast handled by axios interceptor
-    }
+    void save(k.accessKeyId, next);
   };
 
-  const granted = availableKeys
-    .map((k) => ({
-      key: k,
-      perm: k.permissions.find(
-        (p) => p.bucketName === bucketName || p.bucketId === bucketName,
-      ),
-    }))
-    .filter((x) => !!x.perm);
+  const onGrant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newKey || !(newPerms.read || newPerms.write || newPerms.owner)) return;
+    await save(newKey, newPerms);
+    setNewKey('');
+    setNewPerms({ read: true, write: false, owner: false });
+  };
 
   return (
-    <div className="space-y-6 px-7 py-6">
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--card)]">
-        <header className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-3">
-          <ShieldCheck className="h-4 w-4 text-[var(--primary)]" />
-          <h2 className="text-[15px] font-semibold">Grant access</h2>
-        </header>
-        <div className="space-y-5 px-5 py-5">
-          <div className="space-y-1.5">
-            <label className="text-[13.5px] font-medium">Access key</label>
-            <Select value={selectedKey} onChange={(v) => setSelectedKey(v)}>
-              <SelectOption value="">-- Select an access key --</SelectOption>
-              {availableKeys.map((k) => (
-                <SelectOption key={k.accessKeyId} value={k.accessKeyId}>
-                  {k.name} ({k.accessKeyId})
-                </SelectOption>
+    <PageBody>
+      <Section
+        title="Keys with access"
+        description="Changes apply immediately. Clearing every box revokes the key's access to this bucket."
+      >
+        {isLoading ? (
+          <p className="text-[13.5px] text-[var(--muted-foreground)]">Loading keys…</p>
+        ) : granted.length === 0 ? (
+          <p className="text-[13.5px] text-[var(--muted-foreground)]">
+            No key can use this bucket yet. Grant one below so applications can reach it over S3.
+          </p>
+        ) : (
+          <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--card)]">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Key</TableHead>
+                  {FLAGS.map((f) => (
+                    <TableHead key={f.flag} className="w-20 text-center" title={f.description}>
+                      {f.label}
+                    </TableHead>
+                  ))}
+                  <TableHead className="w-24" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {granted.map((k) => {
+                  const p = permsOf(k)!;
+                  return (
+                    <TableRow key={k.accessKeyId}>
+                      <TableCell>
+                        <div className="font-medium">{k.name || 'unnamed'}</div>
+                        <div className="font-mono text-[12px] text-[var(--muted-foreground)]">{k.accessKeyId}</div>
+                      </TableCell>
+                      {FLAGS.map((f) => (
+                        <TableCell key={f.flag} className="text-center">
+                          <span className="inline-flex justify-center">
+                            <Checkbox
+                              checked={p[f.flag]}
+                              disabled={grant.isPending}
+                              onCheckedChange={() => toggle(k, f.flag)}
+                              aria-label={`${f.label} for ${k.name || k.accessKeyId}`}
+                            />
+                          </span>
+                        </TableCell>
+                      ))}
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="sm" onClick={() => setRevoking(k)}>
+                          Revoke
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </Section>
+
+      <Section title="Grant access" description="Give another access key permissions on this bucket.">
+        {others.length === 0 ? (
+          <p className="text-[13.5px] text-[var(--muted-foreground)]">
+            {keys.length === 0 ? 'There are no access keys yet. Create one on the Access keys page.' : 'Every access key already has access.'}
+          </p>
+        ) : (
+          <form onSubmit={onGrant} className="max-w-xl space-y-5">
+            <Field label="Access key">
+              <Select value={newKey} onChange={setNewKey} placeholder="Choose a key">
+                {others.map((k) => (
+                  <SelectOption key={k.accessKeyId} value={k.accessKeyId}>
+                    {k.name || k.accessKeyId}
+                  </SelectOption>
+                ))}
+              </Select>
+            </Field>
+            <fieldset className="space-y-3">
+              <legend className="mb-2 text-[13.5px] font-medium">Permissions</legend>
+              {FLAGS.map((f) => (
+                <label key={f.flag} className="flex cursor-pointer items-start gap-3">
+                  <Checkbox
+                    checked={newPerms[f.flag]}
+                    onCheckedChange={(v) => setNewPerms((p) => ({ ...p, [f.flag]: v }))}
+                  />
+                  <span>
+                    <span className="block text-[13.5px] font-medium leading-tight">{f.label}</span>
+                    <span className="block text-[12.5px] text-[var(--muted-foreground)]">{f.description}</span>
+                  </span>
+                </label>
               ))}
-            </Select>
-            <p className="text-[12.5px] text-[var(--muted-foreground)]">
-              Choose which access key should have permissions on this bucket. Current permissions pre-fill below.
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="text-[13.5px] font-medium">Permissions</div>
-            <div className="space-y-3 rounded-lg border border-[var(--border)] p-4">
-              <PermRow
-                id="perm-read"
-                checked={read}
-                onChange={setRead}
-                title="Read"
-                description="Allows reading objects from the bucket (GetObject, HeadObject, ListObjects)"
-              />
-              <PermRow
-                id="perm-write"
-                checked={write}
-                onChange={setWrite}
-                title="Write"
-                description="Allows writing and deleting objects in the bucket (PutObject, DeleteObject)"
-              />
-              <PermRow
-                id="perm-owner"
-                checked={owner}
-                onChange={setOwner}
-                title="Owner"
-                description="Allows managing bucket settings and policies (DeleteBucket, PutBucketPolicy)"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-1">
-            <Button onClick={onGrant} disabled={!canSubmit}>
+            </fieldset>
+            <Button type="submit" disabled={!newKey || !(newPerms.read || newPerms.write || newPerms.owner) || grant.isPending}>
               {grant.isPending ? 'Granting…' : 'Grant access'}
             </Button>
-          </div>
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--card)]">
-        <header className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-3">
-          <KeyRound className="h-4 w-4 text-[var(--primary)]" />
-          <h2 className="text-[15px] font-semibold">Granted</h2>
-        </header>
-        {granted.length === 0 ? (
-          <div className="p-5">
-            <EmptyState
-              icon={<KeyRound />}
-              tone="neutral"
-              title="No access granted"
-              description="Grant at least one access key to make this bucket usable."
-            />
-          </div>
-        ) : (
-          <ul className="divide-y divide-[var(--border)]">
-            {granted.map(({ key, perm }) => (
-              <li key={key.accessKeyId} className="flex items-center gap-4 px-5 py-3">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[14px] font-medium">{key.name}</div>
-                  <div className="truncate font-mono text-[12.5px] text-[var(--muted-foreground)]">
-                    {key.accessKeyId}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1">
-                  {perm!.read && <Badge variant="success">Read</Badge>}
-                  {perm!.write && <Badge variant="warning">Write</Badge>}
-                  {perm!.owner && <Badge variant="primary">Owner</Badge>}
-                </div>
-              </li>
-            ))}
-          </ul>
+          </form>
         )}
-      </section>
-    </div>
-  );
-}
+      </Section>
 
-function PermRow({
-  id,
-  checked,
-  onChange,
-  title,
-  description,
-}: {
-  id: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <Checkbox id={id} checked={checked} onCheckedChange={(c) => onChange(c as boolean)} />
-      <div className="flex-1">
-        <label htmlFor={id} className="text-[14px] font-medium leading-none cursor-pointer">
-          {title}
-        </label>
-        <p className="mt-1 text-[12.5px] text-[var(--muted-foreground)]">{description}</p>
-      </div>
-    </div>
+      <ConfirmDialog
+        open={revoking !== null}
+        onOpenChange={(o) => !o && setRevoking(null)}
+        title={`Revoke ${revoking?.name || 'this key'}'s access?`}
+        description="Applications using this key will immediately get Access Denied on this bucket. The key itself is kept."
+        confirmLabel="Revoke access"
+        loading={grant.isPending}
+        onConfirm={async () => {
+          if (revoking) await save(revoking.accessKeyId, { read: false, write: false, owner: false });
+          setRevoking(null);
+        }}
+      />
+    </PageBody>
   );
 }
