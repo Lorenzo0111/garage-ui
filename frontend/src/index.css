@@ -76,13 +76,14 @@
     --signal-soft: rgba(229, 174, 23, 0.16);
     --ok: #2f7a4d;
     --ok-soft: rgba(47, 122, 77, 0.11);
-    --warn: #9a6408;
-    --warn-soft: rgba(196, 132, 18, 0.14);
+    --warn: #a4520e;            /* rust orange, kept apart from the signal yellow */
+    --warn-soft: rgba(196, 98, 18, 0.12);
 
     --rail: #17201c;
     --rail-foreground: #c9d0ca;
     --rail-muted: #7f8b84;
     --rail-hover: #222c27;
+    --rail-edge: transparent;
 
     --accent-primary-soft: rgba(23, 32, 28, 0.06);
     --accent-primary-border: rgba(23, 32, 28, 0.16);
@@ -131,10 +132,11 @@
     --signal-soft: rgba(240, 189, 42, 0.14);
     --ok: #6cc08d;
     --ok-soft: rgba(108, 192, 141, 0.12);
-    --warn: #e7b04a;
-    --warn-soft: rgba(231, 176, 74, 0.13);
+    --warn: #ee9046;
+    --warn-soft: rgba(238, 144, 70, 0.13);
 
     --rail: #0d110f;
+    --rail-edge: #222a25;
     --rail-foreground: #c9d0ca;
     --rail-muted: #75817a;
     --rail-hover: #19201c;
@@ -260,6 +262,13 @@
       -45deg,
       color-mix(in srgb, var(--destructive) 55%, transparent) 0 2px,
       transparent 2px 6px
+    );
+  }
+  .dark .hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--destructive) 38%, transparent) 0 2px,
+      transparent 2px 7px
     );
   }
   .hatch-muted {

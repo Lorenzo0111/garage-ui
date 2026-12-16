@@ -26,7 +26,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {Tabs, TabsContent} from '@/components/ui/tabs';
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card';
 import {Checkbox} from '@/components/ui/checkbox';
 import {Select, SelectOption} from '@/components/ui/select';
 import {useQueryClient} from '@tanstack/react-query';
@@ -36,7 +35,7 @@ import {formatDate} from '@/lib/utils';
 import {sortItems, type SortValue} from '@/lib/sort-utils';
 import {useSort} from '@/hooks/useSort';
 import type {AccessKey, Bucket, BucketPermission} from '@/types';
-import {AlertTriangle, Calendar, Copy, Database, Edit, Key, KeyRound, Loader2, MoreVertical, Plus, Search, ShieldCheck, ShieldX, Trash2,} from 'lucide-react';
+import {AlertTriangle, Calendar, Copy, Database, Edit, Key, KeyRound, Loader2, MoreHorizontal, Plus, Search, ShieldCheck, ShieldX, Trash2,} from 'lucide-react';
 import {toast} from 'sonner';
 
 type KeySortColumn = 'name' | 'accessKeyId' | 'status' | 'created';
@@ -53,6 +52,28 @@ async function copyAccessKeyId(e: MouseEvent, accessKeyId: string) {
   e.stopPropagation();
   if (await copyText(accessKeyId)) toast.success('Access Key ID copied to clipboard');
   else toast.error('Failed to copy');
+}
+
+function KeyState({ status, expiration }: { status: string; expiration?: string | null }) {
+  const exp = expiration ? new Date(expiration) : null;
+  // eslint-disable-next-line react-hooks/purity -- a render-time clock is fine for a coarse "expires soon" hint
+  const now = Date.now();
+  const expired = exp ? exp.getTime() <= now : false;
+  const soon = exp && !expired ? exp.getTime() - now < 30 * 86400_000 : false;
+  const [label, color] = status !== 'active' ? ['Disabled', 'var(--muted-foreground)'] : expired ? ['Expired', 'var(--destructive)'] : ['Active', 'var(--ok)'];
+  return (
+    <div className="whitespace-nowrap text-[13px]">
+      <span className="inline-flex items-center gap-2">
+        <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: color }} />
+        {label}
+      </span>
+      {exp && !expired && status === 'active' && (
+        <div className={soon ? 'text-[12px] text-[var(--warn)]' : 'text-[12px] text-[var(--muted-foreground)]'}>
+          until {exp.toLocaleDateString()}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function AccessControl() {
@@ -406,68 +427,41 @@ export function AccessControl() {
     }
   };
 
+  const activeCount = keys.filter((k) => k.status === 'active').length;
+  const inactiveCount = keys.length - activeCount;
+
   return (
     <div>
-      <PageHeader title="Access control" subtitle="Access keys and per-bucket permissions" />
-      <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+      <PageHeader
+        title="Access keys"
+        subtitle={
+          isLoading
+            ? 'Loading keys…'
+            : `${keys.length} key${keys.length === 1 ? '' : 's'}, ${activeCount} active${inactiveCount ? `, ${inactiveCount} disabled or expired` : ''}.`
+        }
+        actions={
+          <Button onClick={handleOpenCreateDialog}>
+            <Plus className="h-4 w-4" />
+            Create key
+          </Button>
+        }
+      />
+      <div className="space-y-4 px-6 pb-8 lg:px-8">
         <Tabs defaultValue="keys">
-          <TabsContent value="keys" className="space-y-4 sm:space-y-6 mt-4 sm:mt-6">
-            {/* Stats */}
-            <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Keys</CardTitle>
-                  <Key className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{keys.length}</div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Active Keys</CardTitle>
-                  <ShieldCheck className="h-4 w-4 text-green-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {keys.filter((k) => k.status === 'active').length}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Inactive Keys</CardTitle>
-                  <ShieldX className="h-4 w-4 text-red-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {keys.filter((k) => k.status === 'inactive').length}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Toolbar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-full sm:max-w-xs">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search keys..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8"
-                />
-              </div>
-              <Button onClick={handleOpenCreateDialog} className="w-full sm:w-auto">
-                <Plus className="h-4 w-4" />
-                Create Key
-              </Button>
+          <TabsContent value="keys" className="mt-0 space-y-4">
+            <div className="relative max-w-xs">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[var(--muted-foreground)]" />
+              <Input
+                placeholder="Filter by name or key ID"
+                aria-label="Filter keys"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8"
+              />
             </div>
 
             {/* Keys Table */}
-            <div className="border rounded-lg overflow-visible">
+            <div className="overflow-visible rounded-md border border-[var(--border)] bg-[var(--card)]">
               <div className="overflow-x-auto">
                 <Table>
                 <TableHeader>
@@ -476,7 +470,7 @@ export function AccessControl() {
                       Name
                     </SortableTableHead>
                     <SortableTableHead column="accessKeyId" sort={sort} onSort={toggleSort} className="hidden sm:table-cell">
-                      Access Key ID
+                      Key ID
                     </SortableTableHead>
                     <SortableTableHead column="status" sort={sort} onSort={toggleSort}>
                       Status
@@ -492,16 +486,16 @@ export function AccessControl() {
                   {isLoading ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-12">
-                        <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                          <Loader2 className="h-5 w-5 animate-spin" />
-                          <span>Loading API keys...</span>
+                        <div className="flex items-center justify-center gap-2 text-[var(--muted-foreground)]">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Loading keys…</span>
                         </div>
                       </TableCell>
                     </TableRow>
                   ) : filteredKeys.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
-                        {searchQuery ? 'No keys found matching your search' : 'No API keys yet'}
+                      <TableCell colSpan={6} className="text-center py-12 text-[var(--muted-foreground)]">
+                        {searchQuery ? 'No key name or ID matches this filter.' : 'No access keys yet. Create one to let an application use S3.'}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -509,13 +503,13 @@ export function AccessControl() {
                       <TableRow
                         key={key.accessKeyId}
                         onClick={() => handleRowClick(key)}
-                        className="cursor-pointer hover:bg-muted/50"
+                        className="cursor-pointer"
                       >
                         <TableCell className="font-medium truncate max-w-[150px]">{key.name}</TableCell>
                         <TableCell className="hidden sm:table-cell">
                           <div className="flex items-center gap-2">
                             <code
-                              className="text-xs bg-muted px-2 py-1 rounded truncate max-w-[150px] block cursor-pointer hover:bg-muted/80 transition-colors"
+                              className="block max-w-[170px] cursor-pointer truncate font-mono text-[12.5px] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                               onClick={(e) => copyAccessKeyId(e, key.accessKeyId)}
                             >
                               {key.accessKeyId}
@@ -524,6 +518,7 @@ export function AccessControl() {
                               variant="ghost"
                               size="icon"
                               className="h-6 w-6 flex-shrink-0"
+                              aria-label={`Copy key ID of ${key.name}`}
                               onClick={(e) => copyAccessKeyId(e, key.accessKeyId)}
                             >
                               <Copy className="h-3 w-3" />
@@ -531,61 +526,58 @@ export function AccessControl() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={key.status === 'active' ? 'primary' : 'neutral'}>
-                            {key.status}
-                          </Badge>
+                          <KeyState status={key.status} expiration={key.expiration} />
                         </TableCell>
                         <TableCell className="hidden lg:table-cell">{formatDate(key.createdAt)}</TableCell>
                         <TableCell className="hidden lg:table-cell">
-                          <div className="flex flex-wrap gap-1">
+                          <div className="text-[13px] leading-5">
                             {key.permissions.slice(0, 2).map((perm, idx) => (
-                              <Badge key={idx} variant="neutral" className="text-xs">
-                                {perm.bucketName}: {formatPermissions(perm)}
-                              </Badge>
+                              <div key={idx} className="truncate">
+                                <span className="font-medium">{perm.bucketName}</span>{' '}
+                                <span className="text-[var(--muted-foreground)]">{formatPermissions(perm).toLowerCase()}</span>
+                              </div>
                             ))}
                             {key.permissions.length > 2 && (
-                              <Badge variant="neutral" className="text-xs">
-                                +{key.permissions.length - 2} more
-                              </Badge>
+                              <div className="text-[var(--muted-foreground)]">and {key.permissions.length - 2} more buckets</div>
                             )}
                             {key.permissions.length === 0 && (
-                              <span className="text-xs text-muted-foreground">No permissions</span>
+                              <span className="text-[var(--muted-foreground)]">No buckets</span>
                             )}
                           </div>
                         </TableCell>
                         <TableCell onClick={(e) => e.stopPropagation()}>
                           <DropdownMenu>
                             <DropdownMenuTrigger>
-                              <Button variant="ghost" size="icon">
-                                <MoreVertical className="h-4 w-4" />
+                              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${key.name}`}>
+                                <MoreHorizontal />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => handleRevealSecretKey(key)}>
                                 <Key className="h-4 w-4" />
-                                View Secret Key
+                                View secret key
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem onClick={() => handleOpenEditPermissions(key)}>
                                 <Edit className="h-4 w-4" />
-                                Edit Permissions
+                                Edit permissions
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleOpenSettings(key)}>
                                 {key.status === 'active' ? (
                                   <>
                                     <ShieldX className="h-4 w-4" />
-                                    Manage Status
+                                    Status and expiry
                                   </>
                                 ) : (
                                   <>
                                     <ShieldCheck className="h-4 w-4" />
-                                    Manage Status
+                                    Status and expiry
                                   </>
                                 )}
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
-                                className="text-destructive"
+                                className="text-[var(--destructive)]"
                                 onClick={() => {
                                   setSelectedKey(key);
                                   setDeleteDialogOpen(true);
@@ -1022,7 +1014,7 @@ export function AccessControl() {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Permissions Dialog */}
+      {/* Edit permissions Dialog */}
       <Dialog open={editPermissionsDialogOpen} onOpenChange={setEditPermissionsDialogOpen} size="form">
         <DialogContent>
           <DialogHeader>

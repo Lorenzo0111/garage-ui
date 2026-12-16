@@ -31,7 +31,7 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
           <span
             className={cn(
               'absolute top-0 left-0 h-[18px] w-[18px] rounded-full shadow-sm transition-transform',
-              checked ? 'translate-x-[18px] bg-[var(--primary-foreground)]' : 'translate-x-0 bg-[var(--card)]'
+              checked ? 'translate-x-[18px] bg-[var(--primary-foreground)]' : 'translate-x-0 bg-[var(--card)] dark:bg-[var(--muted-foreground)]'
             )}
           />
         </div>

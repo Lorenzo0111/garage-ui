@@ -324,7 +324,7 @@ function LargestBuckets({ buckets, total }: { buckets: Bucket[]; total: number }
                 </td>
                 <td className="hidden py-2.5 pr-4 sm:table-cell">
                   <div className="flex items-center gap-2">
-                    <div className="h-2 flex-1 rounded-[1px] bg-[var(--accent)]">
+                    <div className="h-2 flex-1 rounded-[1px] bg-[var(--input)]">
                       <div className="h-2 rounded-[1px] bg-[var(--foreground)]" style={{ width: `${Math.max((size / max) * 100, size > 0 ? 1 : 0)}%` }} />
                     </div>
                     <span className="tabular w-11 text-right text-[12px] text-[var(--muted-foreground)]">{share < 0.1 && share > 0 ? '<0.1' : share.toFixed(1)}%</span>

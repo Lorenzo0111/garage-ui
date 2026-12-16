@@ -43,7 +43,7 @@ function DiskMeter({ disk }: { disk?: FreeSpaceInfo }) {
       <div className="tabular text-[12.5px]">
         {formatBytes(used, 1)} <span className="text-[var(--muted-foreground)]">of {formatBytes(disk.total, 1)}</span>
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-[1px] bg-[var(--border)]" role="meter" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Disk used">
+      <div className="mt-1 h-1.5 overflow-hidden rounded-[1px] bg-[var(--input)]" role="meter" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Disk used">
         <div
           className="h-full"
           style={{ width: `${pct}%`, background: pct > 90 ? 'var(--destructive)' : pct > 75 ? 'var(--warn)' : 'var(--foreground)' }}

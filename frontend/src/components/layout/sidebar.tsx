@@ -114,7 +114,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   return (
     <aside
       className={cn(
-        'flex h-full w-60 shrink-0 flex-col bg-[var(--rail)] text-[var(--rail-foreground)] transition-transform duration-200 ease-out md:translate-x-0',
+        'flex h-full w-60 shrink-0 flex-col border-r border-[var(--rail-edge)] bg-[var(--rail)] text-[var(--rail-foreground)] transition-transform duration-200 ease-out md:translate-x-0',
         'fixed md:static z-50',
         isOpen ? 'translate-x-0' : '-translate-x-full',
       )}

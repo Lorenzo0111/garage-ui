@@ -141,7 +141,7 @@ export function BucketListView({
                       </div>
                       {ratio != null && (
                         <div
-                          className="mt-1 h-1 w-full max-w-[160px] rounded-[1px] bg-[var(--accent)]"
+                          className="mt-1 h-1 w-full max-w-[160px] rounded-[1px] bg-[var(--input)]"
                           role="meter"
                           aria-label="Share of size quota used"
                           aria-valuemin={0}

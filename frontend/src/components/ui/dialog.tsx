@@ -57,7 +57,7 @@ const DialogOverlay: React.FC = () => {
   const { onOpenChange } = useDialog();
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0b100d]/55"
+      className="fixed inset-0 z-50 bg-[#0b100d]/55 dark:bg-black/72"
       onClick={() => onOpenChange(false)}
     />
   );
