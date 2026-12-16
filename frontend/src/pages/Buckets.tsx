@@ -13,6 +13,7 @@ import { DangerousConfirmDialog } from '@/components/ui/dangerous-confirm-dialog
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import type { Bucket } from '@/types';
+import { formatBytes } from '@/lib/file-utils';
 
 export function Buckets() {
   const navigate = useNavigate();
@@ -75,7 +76,11 @@ export function Buckets() {
     <div>
       <PageHeader
         title="Buckets"
-        subtitle={`${buckets.length} bucket${buckets.length === 1 ? '' : 's'}`}
+        subtitle={
+          isLoading
+            ? undefined
+            : `${buckets.length} bucket${buckets.length === 1 ? '' : 's'}, ${formatBytes(buckets.reduce((s, b) => s + (b.size ?? 0), 0), 1)} stored.`
+        }
         actions={
           hasAnyPerm('bucket.create') && (
             <Button onClick={() => setCreateOpen(true)}>
@@ -84,7 +89,7 @@ export function Buckets() {
           )
         }
       />
-      <div className="p-4 sm:p-6">
+      <div className="px-6 pb-12 lg:px-8">
         <BucketListView
           buckets={buckets}
           searchQuery={searchQuery}
