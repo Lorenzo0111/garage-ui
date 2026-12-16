@@ -7,6 +7,7 @@ import { healthApi, garageApi } from '@/lib/api';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useTheme } from '@/components/theme-context';
 import { BrandMark } from './brand-mark';
+import { queryKeys } from '@/lib/query-client';
 
 interface NavItem {
   title: string;
@@ -30,7 +31,7 @@ interface SidebarProps {
 function ClusterPulse() {
   const perms = usePermissions();
   const { data: health } = useQuery({
-    queryKey: ['cluster-health'],
+    queryKey: queryKeys.cluster.health(),
     queryFn: garageApi.getClusterHealth,
     refetchInterval: 30000,
     enabled: perms.hasClusterPerm('cluster.health'),

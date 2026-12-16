@@ -11,6 +11,7 @@ import { formatBytes } from '@/lib/file-utils';
 import { cn } from '@/lib/utils';
 import { useCapabilities } from '@/hooks/useCapabilities';
 import type { ClusterNode, FreeSpaceInfo } from '@/types';
+import { queryKeys } from '@/lib/query-client';
 
 function formatAgo(seconds?: number | null) {
   if (seconds == null) return 'never';
@@ -59,17 +60,17 @@ export function Cluster() {
   const features = capabilities?.features;
 
   const { data: health, isLoading: healthLoading } = useQuery({
-    queryKey: ['cluster-health'],
+    queryKey: queryKeys.cluster.health(),
     queryFn: () => garageApi.getClusterHealth(),
     refetchInterval: 10000,
   });
   const { data: status, isLoading: statusLoading } = useQuery({
-    queryKey: ['cluster-status'],
+    queryKey: queryKeys.cluster.status(),
     queryFn: () => garageApi.getClusterStatus(),
     refetchInterval: 15000,
   });
   const { data: statistics } = useQuery({
-    queryKey: ['cluster-statistics'],
+    queryKey: queryKeys.cluster.statistics(),
     queryFn: () => garageApi.getClusterStatistics(),
     refetchInterval: 30000,
     enabled: features?.clusterStatistics !== false,
