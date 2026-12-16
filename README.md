@@ -26,13 +26,26 @@ A modern web interface to manage <a href="https://garagehq.deuxfleurs.fr/">Garag
 
 ## Features
 
-- **Bucket management** - create, configure, and browse buckets with drag-and-drop file uploads
-- **Access key management** - create keys, assign per-bucket permissions
-- **Cluster overview** - monitor node status, layout configuration, and storage usage
-- **Flexible authentication** - no auth, basic credentials, or OIDC (Keycloak, Authentik, etc.)
+- **Cluster overview** - capacity by zone and node, down nodes and degraded partitions at a glance, and a list of what needs attention (buckets near quota, expiring keys)
+- **Object browser** - drag-and-drop uploads (files and folders), prefix and deep search, copy, move and rename objects or whole folders (also across buckets)
+- **Share and upload links** - time-limited presigned download links, and upload links for people without an account
+- **Object headers and metadata** - edit Content-Type, Cache-Control, Content-Disposition and custom `x-amz-meta-*` metadata
+- **Lifecycle rules** - expire objects by age or date, filter by prefix and size, abort stalled multipart uploads, with presets
+- **CORS rules** - per-bucket CORS with presets for public reads and browser uploads
+- **Incomplete uploads** - list and abort unfinished multipart uploads, or clean up everything older than a given age
+- **Bucket names (aliases)** - global and per-key local aliases, quotas and static website hosting
+- **Every S3 setting as a CLI command** - each lifecycle or CORS config can be exported as the equivalent `aws s3api` command and JSON
+- **Access key management** - create keys, set expiry, edit per-bucket read/write/owner permissions in a table
+- **Flexible authentication** - no auth, basic credentials, admin token, or OIDC (Keycloak, Authentik, etc.)
 - **Multi-user access control** - optional OIDC-team-based permissions, see [docs/access-control.md](docs/access-control.md)
+- **Dark and light themes** - follows the system by default, no flash on load
 - **Easy deployment** - single Docker image or Helm chart, configure with one YAML file
 - **Preview common file types** - images, video, PDF, and text without downloading
+
+> [!NOTE]
+> Bucket configuration (lifecycle, CORS) is written with an access key that has the **owner** permission on the bucket. If no such key exists, the console says so and links to the Permissions tab.
+>
+> Garage does not implement S3 versioning, object lock, tagging, bucket policies, ACLs, replication, event notifications or default encryption, so the console doesn't offer them.
 
 ## Quick Start
 
@@ -293,11 +306,13 @@ Roughly ordered by value. Open an [issue](https://github.com/Noooste/garage-ui/i
 - [x] **Zero-config startup**: run straight from `garage.toml`, log in with the admin token
 - [x] **Broad compatibility**: Garage v1 through latest, IPv6-only networks, secrets from files
 - [X] **Inline object preview**: images, video, PDF, and text without downloading ([#60](https://github.com/Noooste/garage-ui/issues/60))
-- [ ] **Presigned share links**: time-limited download links from the object browser
+- [x] **Presigned share links**: time-limited download links and upload links from the object browser
+- [x] **S3 bucket configuration**: lifecycle rules, CORS, incomplete multipart uploads and aliases
+- [x] **Object operations**: copy, move and rename objects and folders, edit headers and metadata
 - [ ] **Resumable uploads**: multipart uploads that survive a dropped connection
 - [ ] **Visual layout editor**: staged vs. applied diff before committing layout changes
 - [ ] **Admin audit log**: who changed what, building on access control
-- [ ] **Table and detail polish**: sortable columns, clearer node details ([#36](https://github.com/Noooste/garage-ui/issues/36), [#37](https://github.com/Noooste/garage-ui/issues/37))
+- [x] **Table and detail polish**: sortable columns, clearer node details ([#36](https://github.com/Noooste/garage-ui/issues/36), [#37](https://github.com/Noooste/garage-ui/issues/37))
 
 ## License
 
