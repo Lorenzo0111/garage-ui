@@ -91,19 +91,6 @@
     --danger-border: rgba(168, 55, 44, 0.3);
     --success-soft: var(--ok-soft);
     --surface-sunken: rgba(23, 32, 28, 0.035);
-
-    /* Chart series: ink first, then signal, then quiet earth tones that stay
-       distinguishable for common colour-vision deficiencies. */
-    --chart-blue: #17201c;
-    --chart-orange: #e5ae17;
-    --chart-green: #4f7f68;
-    --chart-red: #a8372c;
-    --chart-purple: #6b6fa8;
-    --chart-brown: #8a6a4a;
-    --chart-pink: #b0697f;
-    --chart-gray: #9aa49e;
-    --chart-olive: #8c8f3c;
-    --chart-cyan: #3f8a96;
   }
 
   .dark {
@@ -146,17 +133,6 @@
     --danger-soft: rgba(224, 103, 90, 0.12);
     --danger-border: rgba(224, 103, 90, 0.34);
     --surface-sunken: rgba(0, 0, 0, 0.2);
-
-    --chart-blue: #e4e9e4;
-    --chart-orange: #f0bd2a;
-    --chart-green: #7fb59a;
-    --chart-red: #e0675a;
-    --chart-purple: #9a9ed8;
-    --chart-brown: #c29a72;
-    --chart-pink: #d891a7;
-    --chart-gray: #6d7872;
-    --chart-olive: #b9bc5c;
-    --chart-cyan: #6db8c4;
   }
 
   * {
