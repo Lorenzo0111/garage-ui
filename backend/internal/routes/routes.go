@@ -262,9 +262,11 @@ func SetupRoutes(
 					})
 				}
 
+				// Never log the token itself: debug logs end up in log
+				// aggregators, and the access/refresh tokens are bearer secrets.
 				logger.Debug().
-					Str("access_token", token.AccessToken).
-					Interface("token", token).
+					Bool("has_refresh_token", token.RefreshToken != "").
+					Time("expiry", token.Expiry).
 					Msg("Exchanged authorization code for token")
 
 				// Extract ID token from OAuth2 token
