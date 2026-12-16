@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { fieldClasses } from './styles';
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
 
@@ -9,11 +10,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       type={type}
       ref={ref}
       className={cn(
-        'flex h-[38px] w-full rounded-md border border-[var(--input)] bg-[var(--background)] px-3 py-1 text-[15px]',
+        fieldClasses,
+        'flex h-9 px-3 py-1',
         'file:border-0 file:bg-transparent file:text-sm file:font-medium',
-        'placeholder:text-[var(--muted-foreground)]',
-        'focus-visible:outline-none focus-visible:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
-        'disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}

@@ -9,10 +9,11 @@ export interface SwitchProps extends Omit<React.InputHTMLAttributes<HTMLInputEle
 const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
   ({ className, checked, onCheckedChange, ...props }, ref) => {
     return (
-      <label className="relative inline-flex cursor-pointer items-center">
+      <span className="relative inline-flex shrink-0 items-center">
         <input
           type="checkbox"
-          className="sr-only peer"
+          role="switch"
+          className="peer absolute inset-0 z-10 m-0 h-full w-full cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
           ref={ref}
           checked={checked}
           onChange={(e) => onCheckedChange?.(e.target.checked)}
@@ -20,21 +21,21 @@ const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
         />
         <div
           className={cn(
-            'relative h-6 w-11 rounded-full border-2 transition-colors',
-            checked ? 'border-[#ff9329] bg-[#ff9329]' : 'border-[#6b7280] bg-[#6b7280]',
-            'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background',
+            'relative h-[22px] w-10 rounded-full border-2 transition-colors',
+            checked ? 'border-[var(--primary)] bg-[var(--primary)]' : 'border-[var(--input)] bg-[var(--input)]',
+            'peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--ring)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--background)]',
             'peer-disabled:cursor-not-allowed peer-disabled:opacity-50',
             className
           )}
         >
           <span
             className={cn(
-              'absolute top-0 left-0 h-5 w-5 rounded-full bg-white shadow transition-transform',
-              checked ? 'translate-x-full' : 'translate-x-0'
+              'absolute top-0 left-0 h-[18px] w-[18px] rounded-full shadow-sm transition-transform',
+              checked ? 'translate-x-[18px] bg-[var(--primary-foreground)]' : 'translate-x-0 bg-[var(--card)]'
             )}
           />
         </div>
-      </label>
+      </span>
     );
   }
 );

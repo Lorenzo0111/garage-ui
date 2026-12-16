@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type DialogSize = 'standard' | 'form' | 'destructive';
+type DialogSize = 'standard' | 'form' | 'destructive' | 'wide';
 
 interface DialogContextValue {
   open: boolean;
@@ -50,13 +50,14 @@ const widthClass: Record<DialogSize, string> = {
   standard: 'max-w-[480px]',
   form: 'max-w-[600px]',
   destructive: 'max-w-[440px]',
+  wide: 'max-w-[760px]',
 };
 
 const DialogOverlay: React.FC = () => {
   const { onOpenChange } = useDialog();
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[8px]"
+      className="fixed inset-0 z-50 bg-[#0b100d]/55"
       onClick={() => onOpenChange(false)}
     />
   );
@@ -129,9 +130,9 @@ const DialogContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTML
           <div
             ref={ref}
             className={cn(
-              'relative overflow-hidden rounded-xl border border-[var(--border)]',
+              'relative max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-md border border-[var(--border)] scrollbar-thin',
               'bg-[var(--card)] text-[var(--card-foreground)]',
-              'shadow-[0_20px_40px_rgba(0,0,0,0.3)]',
+              'shadow-[0_24px_60px_-12px_rgba(8,12,10,0.45)]',
               className,
             )}
             {...props}
@@ -141,7 +142,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTML
               type="button"
               onClick={() => onOpenChange(false)}
               aria-label="Close"
-              className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-[var(--muted-foreground)] hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -157,7 +158,7 @@ DialogContent.displayName = 'DialogContent';
 const DialogHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
   <div
     className={cn(
-      'flex items-start gap-3 border-b border-[var(--border)] px-6 py-5',
+      'flex items-start gap-3 border-b border-[var(--border)] px-6 pt-5 pb-4 pr-12',
       className,
     )}
     {...props}
@@ -173,7 +174,7 @@ DialogBody.displayName = 'DialogBody';
 const DialogFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
   <div
     className={cn(
-      'flex justify-end gap-2 border-t border-[var(--border)] bg-[var(--surface-sunken)] px-6 py-3.5',
+      'sticky bottom-0 flex justify-end gap-2 border-t border-[var(--border)] bg-[var(--card)] px-6 py-3',
       className,
     )}
     {...props}
@@ -185,7 +186,7 @@ const DialogTitleText = React.forwardRef<HTMLHeadingElement, React.HTMLAttribute
   ({ className, ...props }, ref) => (
     <h2
       ref={ref}
-      className={cn('text-[20px] font-semibold tracking-[-0.015em] leading-tight', className)}
+      className={cn('type-heading text-[18px]', className)}
       {...props}
     />
   )

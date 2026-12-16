@@ -13,9 +13,9 @@ function useCrumbs(): BreadcrumbItem[] {
   const params = useParams();
   return useMemo(() => {
     const path = location.pathname;
-    if (path === '/') return [{ label: 'Dashboard' }];
+    if (path === '/') return [{ label: 'Overview' }];
     if (path === '/cluster') return [{ label: 'Cluster' }];
-    if (path === '/access') return [{ label: 'Access Control' }];
+    if (path === '/access') return [{ label: 'Access keys' }];
     if (path === '/buckets') return [{ label: 'Buckets' }];
     if (path.startsWith('/buckets/')) {
       const bucketName = (params as { bucketName?: string }).bucketName ?? path.split('/')[2];
@@ -24,9 +24,12 @@ function useCrumbs(): BreadcrumbItem[] {
         { label: bucketName, to: `/buckets/${bucketName}/objects` },
       ];
       const segs = path.split('/').slice(3); // after /buckets/:name
+      const tabLabels: Record<string, string> = {
+        permissions: 'Permissions', lifecycle: 'Lifecycle', cors: 'CORS', website: 'Website',
+        uploads: 'Incomplete uploads', settings: 'Settings',
+      };
       if (segs[0] && segs[0] !== 'objects') {
-        const tabLabel = segs[0][0].toUpperCase() + segs[0].slice(1);
-        crumbs.push({ label: tabLabel });
+        crumbs.push({ label: tabLabels[segs[0]] ?? segs[0] });
       }
       return crumbs;
     }
@@ -44,7 +47,7 @@ export function Layout() {
       <Button
         variant="ghost"
         size="icon"
-        className="fixed left-3 top-3 z-50 md:hidden h-8 w-8"
+        className="fixed left-3 top-2 z-50 md:hidden h-8 w-8"
         onClick={() => setSidebarOpen(!sidebarOpen)}
         aria-label="Toggle navigation"
       >
@@ -53,7 +56,7 @@ export function Layout() {
 
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          className="fixed inset-0 z-40 bg-[#0b100d]/55 md:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}

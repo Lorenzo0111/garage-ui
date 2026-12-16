@@ -41,7 +41,7 @@ export function CredentialField({
   const copyable = !loading && !!value;
   return (
     <div className="space-y-1.5">
-      <label className="text-[12px] font-medium uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
+      <label className="text-[12.5px] font-medium text-[var(--muted-foreground)]">
         {label}
       </label>
       <div className="flex items-stretch gap-2">
@@ -80,7 +80,7 @@ export function CredentialField({
           </Button>
         )}
         <Button variant="secondary" size="icon" onClick={copy} aria-label={`Copy ${label}`} disabled={loading || !value}>
-          {copied ? <Check className="h-4 w-4 text-[var(--primary)]" /> : <Copy className="h-4 w-4" />}
+          {copied ? <Check className="h-4 w-4 text-[var(--ok)]" /> : <Copy className="h-4 w-4" />}
         </Button>
       </div>
     </div>

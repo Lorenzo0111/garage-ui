@@ -10,20 +10,20 @@ interface EmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
   tone?: 'primary' | 'neutral' | 'destructive';
 }
 
-export function EmptyState({ icon, title, description, action, tone = 'primary', className, ...props }: EmptyStateProps) {
+export function EmptyState({ icon, title, description, action, tone = 'neutral', className, ...props }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] px-6 py-12 text-center',
+        'flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-[var(--input)] px-6 py-14 text-center',
         className,
       )}
       {...props}
     >
       <IconTile icon={icon} tone={tone} size="lg" />
       <div className="space-y-1">
-        <h3 className="text-[17px] font-semibold tracking-tight">{title}</h3>
+        <h3 className="type-heading text-[16px]">{title}</h3>
         {description && (
-          <p className="max-w-sm text-[13.5px] text-[var(--muted-foreground)]">{description}</p>
+          <p className="mx-auto max-w-[46ch] text-[13.5px] text-[var(--muted-foreground)]">{description}</p>
         )}
       </div>
       {action && <div className="pt-1">{action}</div>}

@@ -3,20 +3,16 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-md border px-2 py-0.5 text-[12px] font-medium tracking-tight',
+  'inline-flex items-center gap-1 rounded-[3px] px-1.5 py-px text-[12px] font-medium leading-[18px] whitespace-nowrap',
   {
     variants: {
       variant: {
-        neutral:
-          'bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)]',
-        success:
-          'bg-[var(--success-soft)] border-transparent text-[color:#2ca02c] dark:text-[color:#73bf69]',
-        warning:
-          'bg-[var(--accent-primary-soft)] border-[var(--accent-primary-border)] text-[var(--primary)]',
-        danger:
-          'bg-[var(--danger-soft)] border-[var(--danger-border)] text-[var(--destructive)]',
-        primary:
-          'bg-[var(--primary)] border-transparent text-[var(--primary-foreground)]',
+        neutral: 'border border-[var(--border)] text-[var(--muted-foreground)]',
+        success: 'bg-[var(--ok-soft)] text-[var(--ok)]',
+        warning: 'bg-[var(--warn-soft)] text-[var(--warn)]',
+        danger: 'bg-[var(--danger-soft)] text-[var(--destructive)]',
+        primary: 'bg-[var(--primary)] text-[var(--primary-foreground)]',
+        signal: 'bg-[var(--signal)] text-[var(--signal-ink)]',
       },
     },
     defaultVariants: { variant: 'neutral' },

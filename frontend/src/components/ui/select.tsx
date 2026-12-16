@@ -130,11 +130,11 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
             ref={buttonRef}
             type="button"
             className={cn(
-              'w-full h-10 px-3 py-2 text-sm rounded-md border border-input bg-background text-foreground',
+              'w-full h-9 px-3 py-1.5 text-[14px] rounded-[4px] border border-[var(--input)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer',
               'flex items-center justify-between',
-              'ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+              'focus-visible:outline-none focus-visible:border-[var(--foreground)] focus-visible:shadow-[0_0_0_3px_var(--signal-soft)]',
               'disabled:cursor-not-allowed disabled:opacity-50',
-              !internalValue && !value && 'text-muted-foreground',
+              !internalValue && !value && 'text-[var(--muted-foreground)]',
               className
             )}
             onClick={() => !disabled && setOpen(!open)}
@@ -148,7 +148,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           {open && createPortal(
             <div
               ref={popupRef}
-              className="z-50 text-popover-foreground rounded-md border border-border shadow-lg overflow-auto"
+              className="z-50 overflow-auto rounded-[5px] border border-[var(--border)] bg-[var(--popover)] py-1 text-[var(--popover-foreground)] shadow-[0_12px_32px_-8px_rgba(8,12,10,0.35)]"
               style={popupStyle}
             >
               {children}
@@ -178,11 +178,11 @@ const SelectOption = React.forwardRef<HTMLDivElement, SelectOptionProps>(
       <div
         ref={ref}
         className={cn(
-          'relative flex items-center w-full px-3 py-2 text-sm cursor-pointer select-none bg-transparent',
+          'relative flex items-center w-full px-3 py-1.5 text-[13.5px] cursor-pointer select-none bg-transparent',
           'transition-colors',
-          'hover:bg-accent hover:text-accent-foreground',
-          'focus:bg-accent focus:text-accent-foreground',
-          isSelected && 'bg-accent text-accent-foreground',
+          'hover:bg-[var(--accent)]',
+          'focus:bg-[var(--accent)]',
+          isSelected && 'font-medium',
           disabled && 'pointer-events-none opacity-50',
           className
         )}

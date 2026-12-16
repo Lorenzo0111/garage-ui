@@ -7,22 +7,23 @@ interface PageHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   actions?: React.ReactNode;
 }
 
-export function PageHeader({ title, subtitle, actions, className, ...props }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, actions, className, children, ...props }: PageHeaderProps) {
   return (
-    <div
+    <header
       className={cn(
-        'flex flex-col gap-4 border-b border-[var(--border)] px-6 py-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6',
+        'flex flex-col gap-4 px-6 pt-7 pb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6 lg:px-8',
         className,
       )}
       {...props}
     >
       <div className="min-w-0">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em] leading-tight truncate">{title}</h1>
+        <h1 className="type-display truncate text-[30px] sm:text-[34px]">{title}</h1>
         {subtitle && (
-          <div className="mt-1 text-[13.5px] text-[var(--muted-foreground)]">{subtitle}</div>
+          <div className="mt-1.5 max-w-[70ch] text-[13.5px] text-[var(--muted-foreground)]">{subtitle}</div>
         )}
+        {children}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-    </div>
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+    </header>
   );
 }

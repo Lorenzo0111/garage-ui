@@ -36,21 +36,39 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ children }) => {
 const DropdownMenuTrigger = React.forwardRef<
   HTMLButtonElement,
   React.ButtonHTMLAttributes<HTMLButtonElement>
->(({ onClick, ...props }, ref) => {
+>(({ onClick, children, ...props }, ref) => {
   const { open, setOpen, triggerRef } = useDropdownMenu();
 
   // Merge the forwarded ref with the context triggerRef
   React.useImperativeHandle(ref, () => triggerRef.current as HTMLButtonElement);
 
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    setOpen(!open);
+    onClick?.(e);
+  };
+
+  // A single element child (usually <Button>) becomes the trigger itself, so
+  // the markup never nests a <button> inside another <button>.
+  if (React.isValidElement<React.ButtonHTMLAttributes<HTMLButtonElement>>(children) && typeof children.type !== 'string') {
+    const child = children as React.ReactElement<
+      React.ButtonHTMLAttributes<HTMLButtonElement> & { ref?: React.Ref<HTMLButtonElement> }
+    >;
+    return React.cloneElement(child, {
+      ...props,
+      ref: triggerRef,
+      'aria-haspopup': 'menu',
+      'aria-expanded': open,
+      onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+        child.props.onClick?.(e);
+        handleClick(e);
+      },
+    });
+  }
+
   return (
-    <button
-      ref={triggerRef}
-      onClick={(e) => {
-        setOpen(!open);
-        onClick?.(e);
-      }}
-      {...props}
-    />
+    <button ref={triggerRef} aria-haspopup="menu" aria-expanded={open} onClick={handleClick} {...props}>
+      {children}
+    </button>
   );
 });
 DropdownMenuTrigger.displayName = 'DropdownMenuTrigger';
@@ -124,7 +142,7 @@ const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenuContent
           ...position,
         }}
         className={cn(
-          'z-50 w-44 origin-top-right overflow-auto rounded-md text-popover-foreground shadow-lg ring-1 ring-border border border-border focus:outline-none',
+          'z-50 min-w-44 origin-top-right overflow-auto rounded-[5px] border border-[var(--border)] text-[var(--popover-foreground)] shadow-[0_12px_32px_-8px_rgba(8,12,10,0.35)] focus:outline-none',
           className
         )}
         {...props}
@@ -145,7 +163,7 @@ const DropdownMenuItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<H
       <div
         ref={ref}
         className={cn(
-          'relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0',
+          'relative mx-1 flex cursor-pointer select-none items-center gap-2 rounded-[3px] px-2 py-1.5 text-[13.5px] outline-none transition-colors hover:bg-[var(--accent)] focus:bg-[var(--accent)] data-[disabled]:pointer-events-none [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0 [&_svg]:text-[var(--muted-foreground)]',
           className
         )}
         onClick={(e) => {
@@ -161,7 +179,7 @@ DropdownMenuItem.displayName = 'DropdownMenuItem';
 
 const DropdownMenuSeparator = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('my-1 h-px bg-muted', className)} {...props} />
+    <div ref={ref} className={cn('my-1 h-px bg-[var(--border)]', className)} {...props} />
   )
 );
 DropdownMenuSeparator.displayName = 'DropdownMenuSeparator';
