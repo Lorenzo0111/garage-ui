@@ -45,7 +45,7 @@ export function CliExport({ title, command, json }: CliExportProps) {
                   {copied === 'cmd' ? <Check /> : <Copy />} {copied === 'cmd' ? 'Copied' : 'Copy'}
                 </Button>
               </div>
-              <pre className="overflow-x-auto rounded-[4px] bg-[var(--rail)] px-3 py-2.5 font-mono text-[12.5px] text-[#dfe5df] scrollbar-thin">{command}</pre>
+              <pre className="overflow-x-auto rounded-[4px] bg-[var(--rail)] px-3 py-2.5 font-mono text-[12.5px] text-[#e8e8e8] scrollbar-thin">{command}</pre>
             </div>
             <div>
               <div className="mb-1.5 flex items-center justify-between">

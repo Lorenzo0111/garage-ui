@@ -57,7 +57,7 @@ const DialogOverlay: React.FC = () => {
   const { onOpenChange } = useDialog();
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0b100d]/55 dark:bg-black/72"
+      className="fixed inset-0 z-50 bg-[#0a0a0a]/55 dark:bg-black/72"
       onClick={() => onOpenChange(false)}
     />
   );
@@ -132,7 +132,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTML
             className={cn(
               'relative max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-md border border-[var(--border)] scrollbar-thin',
               'bg-[var(--card)] text-[var(--card-foreground)]',
-              'shadow-[0_24px_60px_-12px_rgba(8,12,10,0.45)]',
+              'shadow-[0_24px_60px_-12px_rgba(0,0,0,0.45)]',
               className,
             )}
             {...props}

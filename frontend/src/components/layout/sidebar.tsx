@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { healthApi, garageApi } from '@/lib/api';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useTheme } from '@/components/theme-context';
-import { BrandMark } from './brand-mark';
+import { BrandLogo } from './brand-mark';
 import { queryKeys } from '@/lib/query-client';
 
 interface NavItem {
@@ -121,8 +121,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       )}
     >
       <div className="flex h-14 items-center gap-2.5 px-5">
-        <BrandMark />
-        <span className="type-display text-[19px] text-white">Garage</span>
+        <BrandLogo className="h-9 text-white" />
       </div>
       <ClusterPulse />
 

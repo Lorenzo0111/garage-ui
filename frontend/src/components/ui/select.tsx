@@ -148,7 +148,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           {open && createPortal(
             <div
               ref={popupRef}
-              className="z-50 overflow-auto rounded-[5px] border border-[var(--border)] bg-[var(--popover)] py-1 text-[var(--popover-foreground)] shadow-[0_12px_32px_-8px_rgba(8,12,10,0.35)]"
+              className="z-50 overflow-auto rounded-[5px] border border-[var(--border)] bg-[var(--popover)] py-1 text-[var(--popover-foreground)] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.35)]"
               style={popupStyle}
             >
               {children}

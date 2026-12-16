@@ -1,4 +1,4 @@
-import { BrandMark } from '@/components/layout/brand-mark';
+import { BrandLogo } from '@/components/layout/brand-mark';
 
 interface AuthFrameProps {
   description: React.ReactNode;
@@ -10,8 +10,7 @@ export function AuthFrame({ description, children }: AuthFrameProps) {
   return (
     <div className="relative flex min-h-dvh flex-col bg-[var(--background)]">
       <header className="flex items-center gap-2.5 px-6 py-6 sm:px-10">
-        <BrandMark className="h-7 w-7" />
-        <span className="type-heading text-[17px]">Garage</span>
+        <BrandLogo className="h-10 text-[var(--foreground)]" />
       </header>
       <main className="flex flex-1 items-center px-6 pb-24 sm:px-10 lg:pl-[16vw]">
         <div className="w-full max-w-sm">

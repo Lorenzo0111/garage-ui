@@ -57,7 +57,7 @@ export function Layout() {
 
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#0b100d]/55 md:hidden"
+          className="fixed inset-0 z-40 bg-[#0a0a0a]/55 md:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}

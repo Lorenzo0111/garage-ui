@@ -142,7 +142,7 @@ const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenuContent
           ...position,
         }}
         className={cn(
-          'z-50 min-w-44 origin-top-right overflow-auto rounded-[5px] border border-[var(--border)] text-[var(--popover-foreground)] shadow-[0_12px_32px_-8px_rgba(8,12,10,0.35)] focus:outline-none',
+          'z-50 min-w-44 origin-top-right overflow-auto rounded-[5px] border border-[var(--border)] text-[var(--popover-foreground)] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.35)] focus:outline-none',
           className
         )}
         {...props}
