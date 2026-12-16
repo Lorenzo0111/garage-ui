@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { AlertTriangle, Gauge, Info } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useBuckets, useDeleteBucket, useUpdateBucketQuotas } from '@/hooks/useApi';
+import { useBucket, useBuckets, useDeleteBucket, useUpdateBucketQuotas } from '@/hooks/useApi';
+import { PageBody, Section } from '@/components/ui/section';
+import { BucketAliases } from '@/components/bucket-config/BucketAliases';
+import type { GarageBucketDetails } from '@/types';
 import { useBucketCan } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DangerousConfirmDialog } from '@/components/ui/dangerous-confirm-dialog';
 import { Switch } from '@/components/ui/switch';
@@ -22,8 +24,8 @@ import {
   type QuotaUnit,
 } from '@/lib/quota-utils';
 
-const formatBytesOrDash = (n?: number) => (n == null ? '—' : formatBytes(n));
-const formatDateOrDash = (iso?: string) => (iso ? formatDateUtil(iso) : '—');
+const formatBytesOrDash = (n?: number) => (n == null ? '–' : formatBytes(n));
+const formatDateOrDash = (iso?: string) => (iso ? formatDateUtil(iso) : '–');
 
 const quotaFormSchema = z
   .object({
@@ -85,6 +87,7 @@ export function BucketSettings() {
   const navigate = useNavigate();
   const { data: buckets = [], isLoading } = useBuckets();
   const bucket = buckets.find((b) => b.name === bucketName);
+  const details = useBucket(bucketName).data as GarageBucketDetails | undefined;
   const deleteMutation = useDeleteBucket();
   const updateQuotasMutation = useUpdateBucketQuotas();
   const canBucket = useBucketCan();
@@ -127,18 +130,18 @@ export function BucketSettings() {
     newMaxObjects !== null && bucket?.objectCount != null && newMaxObjects < currentObjects;
 
   if (isLoading) {
-    return <div className="px-7 py-6 text-[13.5px] text-[var(--muted-foreground)]">Loading…</div>;
+    return <PageBody className="text-[13.5px] text-[var(--muted-foreground)]">Loading…</PageBody>;
   }
   if (!bucket) {
     return (
-      <div className="px-7 py-6">
+      <PageBody>
         <EmptyState
           icon={<AlertTriangle />}
           tone="neutral"
           title="Bucket not found"
-          description="The bucket you're looking for doesn't exist or you don't have access."
+          description="No bucket has this name, or your account can't see it."
         />
-      </div>
+      </PageBody>
     );
   }
 
@@ -161,55 +164,45 @@ export function BucketSettings() {
   });
 
   return (
-    <div className="space-y-6 px-7 py-6">
-      {/* Info */}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--card)]">
-        <header className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-3">
-          <Info className="h-4 w-4 text-[var(--primary)]" />
-          <h2 className="text-[15px] font-semibold">Bucket info</h2>
-        </header>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-5 py-5 sm:grid-cols-2">
-          <Field label="Name" value={<span className="font-mono text-[13.5px]">{bucket.name}</span>} />
-          <Field label="Region" value={bucket.region ?? '—'} />
-          <Field label="Created" value={formatDateOrDash(bucket.creationDate)} />
-          <Field label="Objects" value={bucket.objectCount != null ? bucket.objectCount.toLocaleString() : '—'} />
-          <Field label="Size" value={formatBytesOrDash(bucket.size)} />
-          <Field
-            label="Website"
-            value={
-              <Badge variant={bucket.websiteAccess ? 'success' : 'neutral'}>
-                {bucket.websiteAccess ? 'Enabled' : 'Disabled'}
-              </Badge>
-            }
+    <PageBody>
+      <Section
+        title="Names"
+        description="Garage buckets have an internal ID and any number of names, called aliases. Clients address the bucket by name."
+      >
+        {details ? (
+          <BucketAliases
+            bucketName={bucket.name}
+            details={details}
+            canAdd={canBucket(bucket, 'bucket_alias.add')}
+            canRemove={canBucket(bucket, 'bucket_alias.remove')}
           />
-        </dl>
-      </section>
+        ) : (
+          <p className="text-[13.5px] text-[var(--muted-foreground)]">Loading names…</p>
+        )}
+      </Section>
 
-      {/* Quotas */}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--card)]">
-        <header className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-3">
-          <Gauge className="h-4 w-4 text-[var(--primary)]" />
-          <h2 className="text-[15px] font-semibold">Quotas</h2>
-        </header>
-
-        <form onSubmit={onSubmit} className="space-y-6 px-5 py-5">
-          {/* Max size row */}
+      <Section
+        title="Quotas"
+        description="Garage rejects new writes once a quota is reached. Existing objects are never deleted to make room."
+      >
+        <form onSubmit={onSubmit} className="max-w-xl space-y-6">
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <Controller
-                control={control}
-                name="maxSizeEnabled"
-                render={({ field }) => (
-                  <label className="flex w-full items-center gap-2 text-[14px]">
-                    <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    <span>Limit total size</span>
-                  </label>
-                )}
-              />
+            <Controller
+              control={control}
+              name="maxSizeEnabled"
+              render={({ field }) => (
+                <label className="flex items-center gap-2 text-[13.5px] font-medium">
+                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  Limit total size
+                </label>
+              )}
+            />
+            <div className="flex gap-2">
               <Input
                 type="number"
                 min={1}
                 step={1}
+                aria-label="Maximum size"
                 className="min-w-0 flex-1"
                 disabled={!watched.maxSizeEnabled}
                 {...register('maxSizeValue')}
@@ -233,91 +226,81 @@ export function BucketSettings() {
                 )}
               />
             </div>
-            <p className="text-[13px] text-[var(--muted-foreground)]">
-              Current: {formatBytesOrDash(bucket.size)}
-            </p>
-            {errors.maxSizeValue && (
-              <p className="text-[13px] text-[var(--destructive)]">{errors.maxSizeValue.message}</p>
-            )}
+            <p className="text-[12.5px] text-[var(--muted-foreground)]">Currently {formatBytesOrDash(bucket.size)} stored.</p>
+            {errors.maxSizeValue && <p className="text-[12.5px] text-[var(--destructive)]">{errors.maxSizeValue.message}</p>}
             {sizeBelowCurrent && (
-              <p className="text-[13px] text-amber-600 dark:text-amber-400">
-                Current size ({formatBytes(currentSize)}) exceeds this limit. New writes will be rejected.
+              <p className="text-[12.5px] text-[var(--warn)]">
+                The bucket already holds {formatBytes(currentSize)}, more than this limit. Every new write will be rejected.
               </p>
             )}
           </div>
 
-          {/* Max objects row */}
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <Controller
-                control={control}
-                name="maxObjectsEnabled"
-                render={({ field }) => (
-                  <label className="flex w-full items-center gap-2 text-[14px]">
-                    <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    <span>Limit object count</span>
-                  </label>
-                )}
-              />
-              <Input
-                type="number"
-                min={1}
-                step={1}
-                className="min-w-0 flex-1"
-                disabled={!watched.maxObjectsEnabled}
-                {...register('maxObjectsValue')}
-              />
-            </div>
-            <p className="text-[13px] text-[var(--muted-foreground)]">
-              Current: {bucket.objectCount != null ? bucket.objectCount.toLocaleString() : '—'}
+            <Controller
+              control={control}
+              name="maxObjectsEnabled"
+              render={({ field }) => (
+                <label className="flex items-center gap-2 text-[13.5px] font-medium">
+                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  Limit number of objects
+                </label>
+              )}
+            />
+            <Input
+              type="number"
+              min={1}
+              step={1}
+              aria-label="Maximum number of objects"
+              disabled={!watched.maxObjectsEnabled}
+              {...register('maxObjectsValue')}
+            />
+            <p className="text-[12.5px] text-[var(--muted-foreground)]">
+              Currently {bucket.objectCount != null ? bucket.objectCount.toLocaleString() : '–'} objects.
             </p>
-            {errors.maxObjectsValue && (
-              <p className="text-[13px] text-[var(--destructive)]">{errors.maxObjectsValue.message}</p>
-            )}
+            {errors.maxObjectsValue && <p className="text-[12.5px] text-[var(--destructive)]">{errors.maxObjectsValue.message}</p>}
             {objectsBelowCurrent && (
-              <p className="text-[13px] text-amber-600 dark:text-amber-400">
-                Current object count ({currentObjects.toLocaleString()}) exceeds this limit. New writes will be rejected.
+              <p className="text-[12.5px] text-[var(--warn)]">
+                The bucket already holds {currentObjects.toLocaleString()} objects, more than this limit. Every new write will be rejected.
               </p>
             )}
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-4">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => reset(defaults)}
-              disabled={!isDirty || isSubmitting}
-            >
-              Reset
-            </Button>
+          <div className="flex gap-2">
             <Button type="submit" disabled={!isDirty || isSubmitting}>
-              Save changes
+              Save quotas
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => reset(defaults)} disabled={!isDirty || isSubmitting}>
+              Discard changes
             </Button>
           </div>
         </form>
-      </section>
+      </Section>
 
-      {/* Danger zone */}
+      <Section title="Details" description="Identifiers for scripts and the garage command line.">
+        <dl className="grid max-w-2xl gap-x-6 gap-y-3 text-[13.5px] sm:grid-cols-[10rem_minmax(0,1fr)]">
+          <dt className="text-[var(--muted-foreground)]">Bucket ID</dt>
+          <dd className="break-all font-mono text-[12.5px]">{details?.id ?? '…'}</dd>
+          <dt className="text-[var(--muted-foreground)]">Created</dt>
+          <dd>{formatDateOrDash(bucket.creationDate)}</dd>
+          <dt className="text-[var(--muted-foreground)]">Stored</dt>
+          <dd>{formatBytesOrDash(bucket.size)} in {bucket.objectCount != null ? bucket.objectCount.toLocaleString() : '–'} objects</dd>
+          <dt className="text-[var(--muted-foreground)]">Website hosting</dt>
+          <dd>{bucket.websiteAccess ? `On, index ${bucket.websiteConfig?.indexDocument ?? ''}` : 'Off'}</dd>
+          <dt className="text-[var(--muted-foreground)]">Keys with access</dt>
+          <dd>{details ? details.keys.length : '…'}</dd>
+        </dl>
+      </Section>
+
       {canBucket(bucket, 'bucket.delete') && (
-        <section className="rounded-xl border border-[var(--danger-border)] bg-[var(--card)]">
-          <header className="border-b border-[var(--danger-border)] px-5 py-3">
-            <h2 className="text-[15px] font-semibold text-[var(--destructive)]">Danger zone</h2>
-            <p className="mt-0.5 text-[13.5px] text-[var(--muted-foreground)]">
-              Destructive actions for this bucket.
-            </p>
-          </header>
-          <div className="flex items-center justify-between gap-4 px-5 py-4">
-            <div className="min-w-0">
-              <div className="text-[14px] font-medium">Delete bucket</div>
-              <div className="text-[13.5px] text-[var(--muted-foreground)]">
-                All objects in this bucket will be permanently removed.
-              </div>
-            </div>
-            <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
-              Delete bucket
-            </Button>
-          </div>
-        </section>
+        <Section
+          tone="danger"
+          title="Delete bucket"
+          description="Garage only deletes empty buckets. Remove every object and abort unfinished uploads first."
+        >
+          <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+            Delete {bucket.name}
+          </Button>
+        </Section>
       )}
 
       <DangerousConfirmDialog
@@ -332,15 +315,6 @@ export function BucketSettings() {
         loading={deleting}
         onConfirm={confirmDelete}
       />
-    </div>
-  );
-}
-
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--muted-foreground)]">{label}</dt>
-      <dd className="mt-1 text-[14px]">{value}</dd>
-    </div>
+    </PageBody>
   );
 }

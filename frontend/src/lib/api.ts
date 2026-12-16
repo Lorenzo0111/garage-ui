@@ -8,7 +8,13 @@ import type {
   ClusterHealth,
   ClusterStatistics,
   ClusterStatus,
+  CopyObjectRequest,
+  CorsRule,
+  GarageBucketDetails,
   GarageCapabilities,
+  LifecycleRule,
+  MultipartUpload,
+  ObjectMetadataUpdate,
   GarageMetrics,
   MultiNodeResponse,
   MultiNodeStatisticsResponse,
@@ -19,6 +25,21 @@ import type {
 } from '@/types';
 import type { AuthUser } from '@/types/auth';
 import { withBasePath } from '@/lib/base-path';
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Skip the global error toast: the caller renders the error itself. */
+    silent?: boolean;
+  }
+}
+
+/** Code and message of a failed API call, for inline error states. */
+export function apiError(err: unknown): { code: string; message: string } {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data = (err as any)?.response?.data?.error;
+  if (data) return { code: data.code ?? 'UNKNOWN_ERROR', message: data.message ?? 'Request failed' };
+  return { code: 'UNKNOWN_ERROR', message: err instanceof Error ? err.message : 'Request failed' };
+}
 
 // Helper function to encode object keys for URLs
 // Encodes the entire key including slashes to ensure proper handling of special characters
@@ -89,6 +110,10 @@ api.interceptors.response.use(
         window.location.href = loginPath;
       }
 
+      return Promise.reject(error);
+    }
+
+    if (error.config?.silent) {
       return Promise.reject(error);
     }
 
@@ -351,6 +376,10 @@ export const objectsApi = {
       etag: data.etag,
       storageClass: data.storage_class,
       metadata: data.metadata,
+      cacheControl: data.cache_control,
+      contentDisposition: data.content_disposition,
+      contentEncoding: data.content_encoding,
+      contentLanguage: data.content_language,
     };
   },
 
@@ -407,6 +436,60 @@ export const objectsApi = {
     const response = await api.get(`/v1/buckets/${bucket}/objects/${encodeObjectKey(key)}/preview-url`);
     const data = response.data.data;
     return { url: data.url, expiresAt: data.expires_at };
+  },
+};
+
+const bucketPath = (name: string) => `/v1/buckets/${encodeURIComponent(name)}`;
+
+// Bucket configuration and maintenance (S3 lifecycle, CORS, uploads, aliases)
+export const bucketConfigApi = {
+  getLifecycle: async (bucket: string): Promise<LifecycleRule[]> => {
+    const response = await api.get(`${bucketPath(bucket)}/lifecycle`, { silent: true });
+    return response.data.data.rules ?? [];
+  },
+  putLifecycle: async (bucket: string, rules: LifecycleRule[]): Promise<LifecycleRule[]> => {
+    const response = await api.put(`${bucketPath(bucket)}/lifecycle`, { rules });
+    return response.data.data.rules ?? [];
+  },
+  getCors: async (bucket: string): Promise<CorsRule[]> => {
+    const response = await api.get(`${bucketPath(bucket)}/cors`, { silent: true });
+    return response.data.data.rules ?? [];
+  },
+  putCors: async (bucket: string, rules: CorsRule[]): Promise<CorsRule[]> => {
+    const response = await api.put(`${bucketPath(bucket)}/cors`, { rules });
+    return response.data.data.rules ?? [];
+  },
+  listUploads: async (bucket: string, prefix?: string): Promise<MultipartUpload[]> => {
+    const response = await api.get(`${bucketPath(bucket)}/uploads`, { params: prefix ? { prefix } : {}, silent: true });
+    return response.data.data.uploads ?? [];
+  },
+  abortUpload: async (bucket: string, key: string): Promise<void> => {
+    await api.post(`${bucketPath(bucket)}/uploads/abort`, { key });
+  },
+  cleanupUploads: async (bucket: string, olderThanSeconds: number): Promise<number> => {
+    const response = await api.post(`${bucketPath(bucket)}/uploads/cleanup`, { olderThanSeconds });
+    return response.data.data.uploadsDeleted;
+  },
+  addAlias: async (bucket: string, alias: { globalAlias?: string; localAlias?: string; accessKeyId?: string }) => {
+    const response = await api.post(`${bucketPath(bucket)}/aliases`, alias);
+    return response.data.data as GarageBucketDetails;
+  },
+  removeAlias: async (bucket: string, alias: { globalAlias?: string; localAlias?: string; accessKeyId?: string }) => {
+    const response = await api.post(`${bucketPath(bucket)}/aliases/remove`, alias);
+    return response.data.data as GarageBucketDetails;
+  },
+  copyObject: async (bucket: string, req: CopyObjectRequest): Promise<{ copied: number; failed?: string[] }> => {
+    const response = await api.post(`${bucketPath(bucket)}/objects/copy`, req);
+    return response.data.data;
+  },
+  updateMetadata: async (bucket: string, key: string, update: ObjectMetadataUpdate): Promise<void> => {
+    await api.put(`${bucketPath(bucket)}/objects/metadata`, update, { params: { key } });
+  },
+  presignUpload: async (bucket: string, key: string, expiresIn: number): Promise<{ url: string; expiresAt: string }> => {
+    const response = await api.post(`${bucketPath(bucket)}/objects/presign-upload`, null, {
+      params: { key, expires_in: expiresIn },
+    });
+    return response.data.data;
   },
 };
 

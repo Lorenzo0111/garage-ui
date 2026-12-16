@@ -20,6 +20,9 @@ export const queryKeys = {
     all: ['buckets'] as const,
     list: () => [...queryKeys.buckets.all, 'list'] as const,
     detail: (name: string) => [...queryKeys.buckets.all, 'detail', name] as const,
+    lifecycle: (name: string) => [...queryKeys.buckets.all, 'lifecycle', name] as const,
+    cors: (name: string) => [...queryKeys.buckets.all, 'cors', name] as const,
+    uploads: (name: string) => [...queryKeys.buckets.all, 'uploads', name] as const,
   },
   objects: {
     all: ['objects'] as const,

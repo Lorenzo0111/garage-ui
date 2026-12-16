@@ -26,17 +26,72 @@ export interface BucketDetails extends Bucket {
   lifecycleRules?: LifecycleRule[];
 }
 
+/** A lifecycle rule, limited to the actions Garage implements. */
 export interface LifecycleRule {
   id: string;
   enabled: boolean;
   prefix?: string;
+  objectSizeGreaterThan?: number;
+  objectSizeLessThan?: number;
   expirationDays?: number;
-  transitions?: Transition[];
+  expirationDate?: string;
+  abortIncompleteUploadsAfterDays?: number;
 }
 
-export interface Transition {
-  days: number;
-  storageClass: string;
+export interface CorsRule {
+  id?: string;
+  allowedOrigins: string[];
+  allowedMethods: string[];
+  allowedHeaders?: string[];
+  exposeHeaders?: string[];
+  maxAgeSeconds?: number;
+}
+
+export interface MultipartUpload {
+  key: string;
+  uploadId: string;
+  initiated: string;
+  size: number;
+  storageClass?: string;
+}
+
+/** Bucket as returned by GET /buckets/:name (Garage admin GetBucketInfo). */
+export interface GarageBucketDetails {
+  id: string;
+  created: string;
+  globalAliases: string[];
+  websiteAccess: boolean;
+  websiteConfig?: { indexDocument: string; errorDocument?: string };
+  keys: {
+    accessKeyId: string;
+    name: string;
+    permissions: { read: boolean; write: boolean; owner: boolean };
+    bucketLocalAliases: string[];
+  }[];
+  objects: number;
+  bytes: number;
+  unfinishedUploads: number;
+  unfinishedMultipartUploads?: number;
+  unfinishedMultipartUploadBytes?: number;
+  quotas?: BucketQuotas | null;
+  effective_permissions?: string[];
+}
+
+export interface CopyObjectRequest {
+  sourceKey: string;
+  destinationBucket?: string;
+  destinationKey: string;
+  move?: boolean;
+  overwrite?: boolean;
+}
+
+export interface ObjectMetadataUpdate {
+  contentType: string;
+  cacheControl?: string;
+  contentDisposition?: string;
+  contentEncoding?: string;
+  contentLanguage?: string;
+  userMetadata?: Record<string, string>;
 }
 
 // Object types
@@ -68,6 +123,10 @@ export interface ObjectMetadata {
   storageClass?: string;
   metadata?: Record<string, string>;
   versionId?: string;
+  cacheControl?: string;
+  contentDisposition?: string;
+  contentEncoding?: string;
+  contentLanguage?: string;
 }
 
 // Access Control types

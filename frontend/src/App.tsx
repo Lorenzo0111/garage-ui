@@ -12,6 +12,9 @@ import {ObjectDetailsView} from '@/components/buckets/ObjectDetailsView';
 import {BucketPermissions} from '@/pages/BucketPermissions';
 import {BucketWebsite} from '@/pages/BucketWebsite';
 import {BucketSettings} from '@/pages/BucketSettings';
+import {BucketLifecycle} from '@/pages/BucketLifecycle';
+import {BucketCors} from '@/pages/BucketCors';
+import {BucketUploads} from '@/pages/BucketUploads';
 import {Cluster} from '@/pages/Cluster';
 import {AccessControl} from '@/pages/AccessControl';
 import {Login} from '@/pages/Login';
@@ -76,7 +79,10 @@ function App() {
                 <Route path="objects" element={<BucketObjects />} />
                 <Route path="objects/*" element={<ObjectDetailsView />} />
                 <Route path="permissions" element={<BucketPermissions />} />
+                <Route path="lifecycle" element={<BucketLifecycle />} />
+                <Route path="cors" element={<BucketCors />} />
                 <Route path="website" element={<BucketWebsite />} />
+                <Route path="uploads" element={<BucketUploads />} />
                 <Route path="settings" element={<BucketSettings />} />
               </Route>
               <Route path="cluster" element={<Cluster />} />
