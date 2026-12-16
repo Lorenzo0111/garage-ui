@@ -103,6 +103,7 @@ func newEnabledPolicyFixture(t *testing.T) (*routeFixture, string) {
 		handlers.NewHealthHandler("test"),
 		handlers.NewBucketHandler(admin, s3),
 		handlers.NewObjectHandler(s3, svc),
+		handlers.NewBucketConfigHandler(admin, s3),
 		handlers.NewUserHandler(admin),
 		handlers.NewClusterHandler(admin),
 		handlers.NewMonitoringHandler(admin, s3),
@@ -298,5 +299,28 @@ func TestPreviewTokenGrantsObjectGET(t *testing.T) {
 	}
 	if resp := do("GET", "/api/v1/buckets/allowed-data/objects/media%2Fclip.mp4", ""); resp.StatusCode != 401 {
 		t.Errorf("no token, no auth: status = %d, want 401", resp.StatusCode)
+	}
+}
+
+// TestCopyRoute_RequiresWriteOnDestination checks the copy route's second
+// Require: the team can read "allowed-" buckets but not write to them, so a
+// copy is refused before the S3 layer is reached.
+func TestCopyRoute_RequiresWriteOnDestination(t *testing.T) {
+	f, token := newEnabledPolicyFixture(t)
+	called := false
+	f.S3.CopyObjectFn = func(context.Context, string, models.CopyObjectRequest) (*models.CopyObjectResponse, error) {
+		called = true
+		return &models.CopyObjectResponse{Copied: 1}, nil
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/buckets/allowed-a/objects/copy",
+		strings.NewReader(`{"sourceKey":"a","destinationKey":"b"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := f.App.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != http.StatusForbidden || called {
+		t.Fatalf("status %d called=%v, want 403 without reaching S3", resp.StatusCode, called)
 	}
 }

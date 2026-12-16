@@ -16,13 +16,27 @@ func s3NotConfigured(method string) error {
 	return fmt.Errorf("S3Mock.%s: not configured by test", method)
 }
 
-// Compile-time guarantee that S3Mock satisfies services.S3Storage.
-var _ services.S3Storage = (*S3Mock)(nil)
+// Compile-time guarantee that S3Mock satisfies services.S3Storage and
+// services.S3BucketOps.
+var (
+	_ services.S3Storage   = (*S3Mock)(nil)
+	_ services.S3BucketOps = (*S3Mock)(nil)
+)
 
 // S3Mock is a hand-rolled mock of services.S3Storage. Tests assign the
 // per-method function fields they care about; unset methods return
 // s3NotConfigured.
 type S3Mock struct {
+	GetBucketLifecycleFn    func(ctx context.Context, bucketName string) (*models.LifecycleConfiguration, error)
+	PutBucketLifecycleFn    func(ctx context.Context, bucketName string, cfg models.LifecycleConfiguration) error
+	GetBucketCORSFn         func(ctx context.Context, bucketName string) (*models.CORSConfiguration, error)
+	PutBucketCORSFn         func(ctx context.Context, bucketName string, cfg models.CORSConfiguration) error
+	ListMultipartUploadsFn  func(ctx context.Context, bucketName, prefix string) (*models.MultipartUploadList, error)
+	AbortMultipartUploadsFn func(ctx context.Context, bucketName, key string) error
+	CopyObjectFn            func(ctx context.Context, srcBucket string, req models.CopyObjectRequest) (*models.CopyObjectResponse, error)
+	UpdateObjectMetadataFn  func(ctx context.Context, bucketName, key string, update models.ObjectMetadataUpdate) error
+	PresignUploadFn         func(ctx context.Context, bucketName, key string, expiresIn time.Duration) (string, error)
+
 	ListObjectsFn           func(ctx context.Context, bucketName, prefix string, maxKeys int, continuationToken string) (*models.ObjectListResponse, error)
 	SearchObjectsFn         func(ctx context.Context, bucketName, prefix, search string) (*models.ObjectListResponse, error)
 	UploadObjectFn          func(ctx context.Context, bucketName, key string, body io.Reader, contentType string) (*models.ObjectUploadResponse, error)
@@ -167,4 +181,67 @@ func (m *S3Mock) UploadMultipleObjects(ctx context.Context, bucketName string, f
 		return results
 	}
 	return m.UploadMultipleObjectsFn(ctx, bucketName, files)
+}
+
+func (m *S3Mock) GetBucketLifecycle(ctx context.Context, bucketName string) (*models.LifecycleConfiguration, error) {
+	if m.GetBucketLifecycleFn == nil {
+		return nil, s3NotConfigured("GetBucketLifecycle")
+	}
+	return m.GetBucketLifecycleFn(ctx, bucketName)
+}
+
+func (m *S3Mock) PutBucketLifecycle(ctx context.Context, bucketName string, cfg models.LifecycleConfiguration) error {
+	if m.PutBucketLifecycleFn == nil {
+		return s3NotConfigured("PutBucketLifecycle")
+	}
+	return m.PutBucketLifecycleFn(ctx, bucketName, cfg)
+}
+
+func (m *S3Mock) GetBucketCORS(ctx context.Context, bucketName string) (*models.CORSConfiguration, error) {
+	if m.GetBucketCORSFn == nil {
+		return nil, s3NotConfigured("GetBucketCORS")
+	}
+	return m.GetBucketCORSFn(ctx, bucketName)
+}
+
+func (m *S3Mock) PutBucketCORS(ctx context.Context, bucketName string, cfg models.CORSConfiguration) error {
+	if m.PutBucketCORSFn == nil {
+		return s3NotConfigured("PutBucketCORS")
+	}
+	return m.PutBucketCORSFn(ctx, bucketName, cfg)
+}
+
+func (m *S3Mock) ListMultipartUploads(ctx context.Context, bucketName, prefix string) (*models.MultipartUploadList, error) {
+	if m.ListMultipartUploadsFn == nil {
+		return nil, s3NotConfigured("ListMultipartUploads")
+	}
+	return m.ListMultipartUploadsFn(ctx, bucketName, prefix)
+}
+
+func (m *S3Mock) AbortMultipartUploads(ctx context.Context, bucketName, key string) error {
+	if m.AbortMultipartUploadsFn == nil {
+		return s3NotConfigured("AbortMultipartUploads")
+	}
+	return m.AbortMultipartUploadsFn(ctx, bucketName, key)
+}
+
+func (m *S3Mock) CopyObject(ctx context.Context, srcBucket string, req models.CopyObjectRequest) (*models.CopyObjectResponse, error) {
+	if m.CopyObjectFn == nil {
+		return nil, s3NotConfigured("CopyObject")
+	}
+	return m.CopyObjectFn(ctx, srcBucket, req)
+}
+
+func (m *S3Mock) UpdateObjectMetadata(ctx context.Context, bucketName, key string, update models.ObjectMetadataUpdate) error {
+	if m.UpdateObjectMetadataFn == nil {
+		return s3NotConfigured("UpdateObjectMetadata")
+	}
+	return m.UpdateObjectMetadataFn(ctx, bucketName, key, update)
+}
+
+func (m *S3Mock) PresignUpload(ctx context.Context, bucketName, key string, expiresIn time.Duration) (string, error) {
+	if m.PresignUploadFn == nil {
+		return "", s3NotConfigured("PresignUpload")
+	}
+	return m.PresignUploadFn(ctx, bucketName, key, expiresIn)
 }

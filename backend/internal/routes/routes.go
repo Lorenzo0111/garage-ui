@@ -29,6 +29,7 @@ func SetupRoutes(
 	healthHandler *handlers.HealthHandler,
 	bucketHandler *handlers.BucketHandler,
 	objectHandler *handlers.ObjectHandler,
+	bucketConfigHandler *handlers.BucketConfigHandler,
 	userHandler *handlers.UserHandler,
 	clusterHandler *handlers.ClusterHandler,
 	monitoringHandler *handlers.MonitoringHandler,
@@ -92,6 +93,17 @@ func SetupRoutes(
 		buckets.Post("/:name/permissions", az.Require(authz.BucketFromParam("name"), authz.PermAllowBucketKey, authz.PermDenyBucketKey), bucketHandler.GrantBucketPermission) // Grant bucket permissions (allow+deny)
 		buckets.Put("/:name/website", az.Require(authz.BucketFromParam("name"), authz.PermBucketUpdate), bucketHandler.UpdateBucketWebsite)                                   // Update bucket website configuration
 		buckets.Put("/:name/quotas", az.Require(authz.BucketFromParam("name"), authz.PermBucketUpdate), bucketHandler.UpdateBucketQuotas)                                     // Update bucket quotas
+
+		// S3 bucket configuration and maintenance
+		buckets.Get("/:name/lifecycle", az.Require(authz.BucketFromParam("name"), authz.PermBucketRead), bucketConfigHandler.GetLifecycle)
+		buckets.Put("/:name/lifecycle", az.Require(authz.BucketFromParam("name"), authz.PermBucketUpdate), bucketConfigHandler.PutLifecycle)
+		buckets.Get("/:name/cors", az.Require(authz.BucketFromParam("name"), authz.PermBucketRead), bucketConfigHandler.GetCORS)
+		buckets.Put("/:name/cors", az.Require(authz.BucketFromParam("name"), authz.PermBucketUpdate), bucketConfigHandler.PutCORS)
+		buckets.Get("/:name/uploads", az.Require(authz.BucketFromParam("name"), authz.PermObjectList), bucketConfigHandler.ListUploads)
+		buckets.Post("/:name/uploads/abort", az.Require(authz.BucketFromParam("name"), authz.PermObjectDelete), bucketConfigHandler.AbortUpload)
+		buckets.Post("/:name/uploads/cleanup", az.Require(authz.BucketFromParam("name"), authz.PermBucketCleanupUploads), bucketConfigHandler.CleanupUploads)
+		buckets.Post("/:name/aliases", az.Require(authz.BucketFromParam("name"), authz.PermBucketAliasAdd), bucketConfigHandler.AddAlias)
+		buckets.Post("/:name/aliases/remove", az.Require(authz.BucketFromParam("name"), authz.PermBucketAliasRemove), bucketConfigHandler.RemoveAlias)
 	}
 
 	// Object routes
@@ -101,6 +113,10 @@ func SetupRoutes(
 		objects.Post("/", az.Require(authz.BucketFromParam("bucket"), authz.PermObjectWrite), objectHandler.UploadObject)                          // Upload object (multipart)
 		objects.Post("/upload-multiple", az.Require(authz.BucketFromParam("bucket"), authz.PermObjectWrite), objectHandler.UploadMultipleObjects)  // Upload multiple objects
 		objects.Post("/delete-multiple", az.Require(authz.BucketFromParam("bucket"), authz.PermObjectDelete), objectHandler.DeleteMultipleObjects) // Delete multiple objects
+		// Copy/move: read on the source bucket, write on the destination.
+		objects.Post("/copy", az.Require(authz.BucketFromParam("bucket"), authz.PermObjectRead), az.Require(authz.BucketFromBodyField("destinationBucket", "bucket"), authz.PermObjectWrite), bucketConfigHandler.CopyObject)
+		objects.Put("/metadata", az.Require(authz.BucketFromParam("bucket"), authz.PermObjectWrite), bucketConfigHandler.UpdateMetadata)
+		objects.Post("/presign-upload", az.Require(authz.BucketFromParam("bucket"), authz.PermObjectWrite), bucketConfigHandler.PresignUpload)
 	}
 
 	// Directory routes (zero-byte directory markers)

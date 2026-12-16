@@ -82,6 +82,20 @@ func BucketFromBody() ScopeResolver {
 	}
 }
 
+// BucketFromBodyField reads the bucket name from a JSON body field, falling
+// back to the URL parameter fallbackParam when the field is empty.
+func BucketFromBodyField(field, fallbackParam string) ScopeResolver {
+	return func(c fiber.Ctx) Resource {
+		var req map[string]any
+		if err := c.Bind().JSON(&req); err == nil {
+			if v, ok := req[field].(string); ok && v != "" {
+				return Resource{Bucket: v}
+			}
+		}
+		return Resource{Bucket: c.Params(fallbackParam)}
+	}
+}
+
 // Require gates a route on the caller holding ALL of perms for the resolved
 // resource. One structured decision log line is emitted per check: denies at
 // warn, allows at debug.

@@ -69,6 +69,11 @@ type ObjectInfo struct {
 	ContentType  string            `json:"content_type,omitempty"`
 	StorageClass string            `json:"storage_class,omitempty"`
 	Metadata     map[string]string `json:"metadata,omitempty"`
+
+	CacheControl       string `json:"cache_control,omitempty"`
+	ContentDisposition string `json:"content_disposition,omitempty"`
+	ContentEncoding    string `json:"content_encoding,omitempty"`
+	ContentLanguage    string `json:"content_language,omitempty"`
 }
 
 // ObjectListResponse represents a list of objects in a bucket

@@ -5,6 +5,8 @@
 package mocks
 
 import (
+	"time"
+
 	"context"
 	"fmt"
 
@@ -34,14 +36,17 @@ type AdminMock struct {
 	DeleteKeyFn  func(ctx context.Context, keyID string) error
 
 	// Buckets
-	ListBucketsFn          func(ctx context.Context) ([]models.ListBucketsResponseItem, error)
-	GetBucketInfoFn        func(ctx context.Context, bucketID string) (*models.GarageBucketInfo, error)
-	GetBucketInfoByAliasFn func(ctx context.Context, alias string) (*models.GarageBucketInfo, error)
-	CreateBucketFn         func(ctx context.Context, req models.CreateBucketAdminRequest) (*models.GarageBucketInfo, error)
-	UpdateBucketFn         func(ctx context.Context, bucketID string, req models.UpdateBucketRequest) (*models.GarageBucketInfo, error)
-	DeleteBucketFn         func(ctx context.Context, bucketID string) error
-	AllowBucketKeyFn       func(ctx context.Context, req models.BucketKeyPermRequest) (*models.GarageBucketInfo, error)
-	DenyBucketKeyFn        func(ctx context.Context, req models.BucketKeyPermRequest) (*models.GarageBucketInfo, error)
+	ListBucketsFn              func(ctx context.Context) ([]models.ListBucketsResponseItem, error)
+	GetBucketInfoFn            func(ctx context.Context, bucketID string) (*models.GarageBucketInfo, error)
+	GetBucketInfoByAliasFn     func(ctx context.Context, alias string) (*models.GarageBucketInfo, error)
+	CreateBucketFn             func(ctx context.Context, req models.CreateBucketAdminRequest) (*models.GarageBucketInfo, error)
+	UpdateBucketFn             func(ctx context.Context, bucketID string, req models.UpdateBucketRequest) (*models.GarageBucketInfo, error)
+	DeleteBucketFn             func(ctx context.Context, bucketID string) error
+	AllowBucketKeyFn           func(ctx context.Context, req models.BucketKeyPermRequest) (*models.GarageBucketInfo, error)
+	DenyBucketKeyFn            func(ctx context.Context, req models.BucketKeyPermRequest) (*models.GarageBucketInfo, error)
+	AddBucketAliasFn           func(ctx context.Context, req models.AddBucketAliasRequest) (*models.GarageBucketInfo, error)
+	RemoveBucketAliasFn        func(ctx context.Context, req models.RemoveBucketAliasRequest) (*models.GarageBucketInfo, error)
+	CleanupIncompleteUploadsFn func(ctx context.Context, bucketID string, olderThan time.Duration) (int64, error)
 
 	// Cluster
 	GetClusterHealthFn     func(ctx context.Context) (*models.ClusterHealth, error)
@@ -235,4 +240,28 @@ func (m *AdminMock) GetMetrics(ctx context.Context) (string, error) {
 		return "", errNotConfigured("GetMetrics")
 	}
 	return m.GetMetricsFn(ctx)
+}
+
+func (m *AdminMock) AddBucketAlias(ctx context.Context, req models.AddBucketAliasRequest) (*models.GarageBucketInfo, error) {
+	m.record("AddBucketAlias", req)
+	if m.AddBucketAliasFn == nil {
+		return nil, errNotConfigured("AddBucketAlias")
+	}
+	return m.AddBucketAliasFn(ctx, req)
+}
+
+func (m *AdminMock) RemoveBucketAlias(ctx context.Context, req models.RemoveBucketAliasRequest) (*models.GarageBucketInfo, error) {
+	m.record("RemoveBucketAlias", req)
+	if m.RemoveBucketAliasFn == nil {
+		return nil, errNotConfigured("RemoveBucketAlias")
+	}
+	return m.RemoveBucketAliasFn(ctx, req)
+}
+
+func (m *AdminMock) CleanupIncompleteUploads(ctx context.Context, bucketID string, olderThan time.Duration) (int64, error) {
+	m.record("CleanupIncompleteUploads", bucketID, olderThan)
+	if m.CleanupIncompleteUploadsFn == nil {
+		return 0, errNotConfigured("CleanupIncompleteUploads")
+	}
+	return m.CleanupIncompleteUploadsFn(ctx, bucketID, olderThan)
 }

@@ -29,6 +29,11 @@ type AdminService interface {
 	DeleteBucket(ctx context.Context, bucketID string) error
 	AllowBucketKey(ctx context.Context, req models.BucketKeyPermRequest) (*models.GarageBucketInfo, error)
 	DenyBucketKey(ctx context.Context, req models.BucketKeyPermRequest) (*models.GarageBucketInfo, error)
+	AddBucketAlias(ctx context.Context, req models.AddBucketAliasRequest) (*models.GarageBucketInfo, error)
+	RemoveBucketAlias(ctx context.Context, req models.RemoveBucketAliasRequest) (*models.GarageBucketInfo, error)
+	// CleanupIncompleteUploads aborts uploads older than olderThan and
+	// returns how many were removed. v1 returns ErrUnsupported.
+	CleanupIncompleteUploads(ctx context.Context, bucketID string, olderThan time.Duration) (int64, error)
 
 	// Cluster
 	GetClusterHealth(ctx context.Context) (*models.ClusterHealth, error)

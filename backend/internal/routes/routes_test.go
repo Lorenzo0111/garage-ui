@@ -77,6 +77,7 @@ func newTestApp(t *testing.T, cfgMutator func(*config.Config)) *routeFixture {
 		handlers.NewHealthHandler("test"),
 		handlers.NewBucketHandler(admin, s3),
 		handlers.NewObjectHandler(s3, svc),
+		handlers.NewBucketConfigHandler(admin, s3),
 		handlers.NewUserHandler(admin),
 		handlers.NewClusterHandler(admin),
 		handlers.NewMonitoringHandler(admin, s3),

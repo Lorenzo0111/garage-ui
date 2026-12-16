@@ -227,6 +227,7 @@ func main() {
 		healthHandler,
 		bucketHandler,
 		objectHandler,
+		handlers.NewBucketConfigHandler(adminService, s3Service),
 		userHandler,
 		clusterHandler,
 		monitoringHandler,

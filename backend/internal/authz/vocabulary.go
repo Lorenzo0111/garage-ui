@@ -28,37 +28,40 @@ type PermSpec struct {
 
 // Permission constants for every permission referenced from route wiring.
 const (
-	PermBucketList        = "bucket.list"
-	PermBucketRead        = "bucket.read"
-	PermBucketCreate      = "bucket.create"
-	PermBucketUpdate      = "bucket.update"
-	PermBucketDelete      = "bucket.delete"
-	PermObjectList        = "object.list"
-	PermObjectRead        = "object.read"
-	PermObjectWrite       = "object.write"
-	PermObjectDelete      = "object.delete"
-	PermAllowBucketKey    = "permission.allow_bucket_key"
-	PermDenyBucketKey     = "permission.deny_bucket_key"
-	PermKeyList           = "key.list"
-	PermKeyRead           = "key.read"
-	PermKeyReadSecret     = "key.read_secret"
-	PermKeyCreate         = "key.create"
-	PermKeyUpdate         = "key.update"
-	PermKeyDelete         = "key.delete"
-	PermClusterStatus     = "cluster.status"
-	PermClusterHealth     = "cluster.health"
-	PermClusterStatistics = "cluster.statistics"
-	PermNodeInfo          = "node.info"
-	PermNodeStatistics    = "node.statistics"
+	PermBucketList           = "bucket.list"
+	PermBucketRead           = "bucket.read"
+	PermBucketCreate         = "bucket.create"
+	PermBucketUpdate         = "bucket.update"
+	PermBucketDelete         = "bucket.delete"
+	PermBucketCleanupUploads = "bucket.cleanup_uploads"
+	PermBucketAliasAdd       = "bucket_alias.add"
+	PermBucketAliasRemove    = "bucket_alias.remove"
+	PermObjectList           = "object.list"
+	PermObjectRead           = "object.read"
+	PermObjectWrite          = "object.write"
+	PermObjectDelete         = "object.delete"
+	PermAllowBucketKey       = "permission.allow_bucket_key"
+	PermDenyBucketKey        = "permission.deny_bucket_key"
+	PermKeyList              = "key.list"
+	PermKeyRead              = "key.read"
+	PermKeyReadSecret        = "key.read_secret"
+	PermKeyCreate            = "key.create"
+	PermKeyUpdate            = "key.update"
+	PermKeyDelete            = "key.delete"
+	PermClusterStatus        = "cluster.status"
+	PermClusterHealth        = "cluster.health"
+	PermClusterStatistics    = "cluster.statistics"
+	PermNodeInfo             = "node.info"
+	PermNodeStatistics       = "node.statistics"
 )
 
 // Vocabulary is the full v1 permission registry, ratified in issue #33.
 // admin_token.* is deliberately absent (admin-only implicitly, not modeled).
 var Vocabulary = map[string]PermSpec{
 	"bucket.list":            {Scope: ScopePrefix, Endpoints: []string{"ListBuckets"}},
-	"bucket.read":            {Scope: ScopePrefix, Endpoints: []string{"GetBucketInfo"}},
+	"bucket.read":            {Scope: ScopePrefix, Endpoints: []string{"GetBucketInfo", "S3:GetBucketLifecycle", "S3:GetBucketCors"}},
 	"bucket.create":          {Scope: ScopePrefix, Endpoints: []string{"CreateBucket"}},
-	"bucket.update":          {Scope: ScopePrefix, Endpoints: []string{"UpdateBucket"}},
+	"bucket.update":          {Scope: ScopePrefix, Endpoints: []string{"UpdateBucket", "S3:PutBucketLifecycle", "S3:PutBucketCors"}},
 	"bucket.delete":          {Scope: ScopePrefix, Endpoints: []string{"DeleteBucket"}},
 	"bucket.cleanup_uploads": {Scope: ScopePrefix, Endpoints: []string{"CleanupIncompleteUploads"}},
 	"bucket.inspect_object":  {Scope: ScopePrefix, Endpoints: []string{"InspectObject"}},
@@ -69,7 +72,7 @@ var Vocabulary = map[string]PermSpec{
 	// S3 data plane (object browser), no Garage admin endpoint.
 	"object.list":   {Scope: ScopePrefix, Endpoints: []string{"S3:ListObjectsV2"}},
 	"object.read":   {Scope: ScopePrefix, Endpoints: []string{"S3:GetObject", "S3:HeadObject", "S3:PresignGet"}},
-	"object.write":  {Scope: ScopePrefix, Endpoints: []string{"S3:PutObject"}},
+	"object.write":  {Scope: ScopePrefix, Endpoints: []string{"S3:PutObject", "S3:CopyObject", "S3:PresignPut"}},
 	"object.delete": {Scope: ScopePrefix, Endpoints: []string{"S3:DeleteObject", "S3:DeleteObjects"}},
 
 	"permission.allow_bucket_key": {Scope: ScopePrefix, Endpoints: []string{"AllowBucketKey"}},

@@ -403,6 +403,26 @@ func (s *GarageV2AdminService) RemoveBucketAlias(ctx context.Context, req models
 	return &result, nil
 }
 
+// CleanupIncompleteUploads aborts every incomplete multipart upload of a
+// bucket older than olderThan.
+func (s *GarageV2AdminService) CleanupIncompleteUploads(ctx context.Context, bucketID string, olderThan time.Duration) (int64, error) {
+	body := map[string]interface{}{
+		"bucketId":      bucketID,
+		"olderThanSecs": int64(olderThan.Seconds()),
+	}
+	resp, err := s.doRequest(ctx, http.MethodPost, "/v2/CleanupIncompleteUploads", body)
+	if err != nil {
+		return 0, fmt.Errorf("request failed: %w", err)
+	}
+	var result struct {
+		UploadsDeleted int64 `json:"uploadsDeleted"`
+	}
+	if err := decodeResponse(resp, &result); err != nil {
+		return 0, fmt.Errorf("failed to decode response: %w", err)
+	}
+	return result.UploadsDeleted, nil
+}
+
 // AllowBucketKey grants permissions for a key on a bucket.
 func (s *GarageV2AdminService) AllowBucketKey(ctx context.Context, req models.BucketKeyPermRequest) (*models.GarageBucketInfo, error) {
 	log := logpkg.FromCtx(ctx).With().

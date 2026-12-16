@@ -371,3 +371,8 @@ func (s *GarageV1AdminService) GetMetrics(ctx context.Context) (string, error) {
 	}
 	return string(bodyBytes), nil
 }
+
+// CleanupIncompleteUploads is not available in the v1 admin API.
+func (s *GarageV1AdminService) CleanupIncompleteUploads(ctx context.Context, bucketID string, olderThan time.Duration) (int64, error) {
+	return 0, ErrUnsupported
+}

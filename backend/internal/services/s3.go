@@ -60,6 +60,9 @@ type Operation byte
 const (
 	OpRead  Operation = 0x1
 	OpWrite Operation = 0x2
+	// OpOwner is needed for bucket configuration calls (CORS, lifecycle,
+	// website). Garage only accepts them from keys holding the owner flag.
+	OpOwner Operation = 0x4
 )
 
 // satisfies reports whether perms grants every bit set in op.
@@ -68,6 +71,9 @@ func (op Operation) satisfies(perms models.BucketKeyPermission) bool {
 		return false
 	}
 	if op&OpWrite != 0 && !perms.Write {
+		return false
+	}
+	if op&OpOwner != 0 && !perms.Owner {
 		return false
 	}
 	return true
@@ -118,9 +124,13 @@ func (s *S3Service) getBucketCredentials(ctx context.Context, bucketName string,
 		}
 		creds := credentials.NewStaticV4(keyDetails.AccessKeyID, *keyDetails.SecretAccessKey, "")
 		setKeyInCache(bucketName, keyInfo.Permissions, creds)
+		utils.GlobalCache.Set(cacheKey, creds, time.Hour)
 		return creds, nil
 	}
 
+	if op&OpOwner != 0 {
+		return nil, fmt.Errorf("%w: no access key with the owner permission is attached to bucket %s; grant owner to a key on the bucket's Permissions tab", ErrNoOwnerKey, bucketName)
+	}
 	return nil, fmt.Errorf("no valid credentials found for bucket %s", bucketName)
 }
 
@@ -626,13 +636,17 @@ func (s *S3Service) GetObjectMetadata(ctx context.Context, bucketName, key strin
 	}
 
 	return &models.ObjectInfo{
-		Key:          key,
-		Size:         stat.Size,
-		LastModified: stat.LastModified,
-		ETag:         stat.ETag,
-		ContentType:  stat.ContentType,
-		StorageClass: stat.StorageClass,
-		Metadata:     stat.UserMetadata,
+		Key:                key,
+		Size:               stat.Size,
+		LastModified:       stat.LastModified,
+		ETag:               stat.ETag,
+		ContentType:        stat.ContentType,
+		StorageClass:       stat.StorageClass,
+		Metadata:           stat.UserMetadata,
+		CacheControl:       stat.Metadata.Get("Cache-Control"),
+		ContentDisposition: stat.Metadata.Get("Content-Disposition"),
+		ContentEncoding:    stat.Metadata.Get("Content-Encoding"),
+		ContentLanguage:    stat.Metadata.Get("Content-Language"),
 	}, nil
 }
 
