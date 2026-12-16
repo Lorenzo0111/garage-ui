@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"Noooste/garage-ui/internal/middleware"
 )
 
 // The SPA fallback joins the request path onto the dist directory. Fiber's
@@ -46,6 +48,23 @@ func TestRoutes_SPAFallback_NoPathTraversal(t *testing.T) {
 		_ = resp.Body.Close()
 		if strings.Contains(string(body), "TOP-SECRET") {
 			t.Errorf("GET %s leaked a file outside the frontend directory", p)
+		}
+	}
+}
+
+// The SPA shell carries the CSP under any base path; static assets do not
+// need it.
+func TestRoutes_SPAShellCarriesCSP(t *testing.T) {
+	writeFrontend(t, testIndexHTML)
+	f := newBasePathApp(t, testBasePath)
+	for _, p := range []string{"/", testBasePath + "/buckets/x", "/login"} {
+		resp, err := f.App.Test(httptest.NewRequest(http.MethodGet, p, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if got := resp.Header.Get("Content-Security-Policy"); got != middleware.ContentSecurityPolicy {
+			t.Errorf("GET %s: CSP = %q", p, got)
 		}
 	}
 }

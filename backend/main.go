@@ -215,6 +215,7 @@ func main() {
 	// via RestartRouting, which replays the whole middleware chain. Only
 	// handlers registered after it run exactly once per request.
 	app.Use(appmw.StripBasePath(cfg.Server.NormalizedBasePath()))
+	app.Use(appmw.SecurityHeaders())
 	app.Use(appmw.RequestID())
 	app.Use(appmw.Logging(log.Logger))
 

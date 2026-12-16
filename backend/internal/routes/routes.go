@@ -479,6 +479,7 @@ func SetupRoutes(
 
 		c.Set(fiber.HeaderCacheControl, "no-cache")
 		c.Set(fiber.HeaderContentType, fiber.MIMETextHTMLCharsetUTF8)
+		c.Set(fiber.HeaderContentSecurityPolicy, middleware.ContentSecurityPolicy)
 		return c.Send(shell)
 	})
 }
