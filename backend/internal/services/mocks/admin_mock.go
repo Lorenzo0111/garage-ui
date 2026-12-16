@@ -9,6 +9,7 @@ import (
 
 	"context"
 	"fmt"
+	"sync"
 
 	"Noooste/garage-ui/internal/models"
 	"Noooste/garage-ui/internal/services"
@@ -62,6 +63,8 @@ type AdminMock struct {
 	// Calls records every invocation in order. Tests can inspect this slice to
 	// assert call sequence, argument values, or call count.
 	Calls []Call
+
+	callsMu sync.Mutex // handlers may call the mock from several goroutines
 }
 
 // Call captures a single invocation of an AdminMock method.
@@ -71,6 +74,8 @@ type Call struct {
 }
 
 func (m *AdminMock) record(method string, args ...any) {
+	m.callsMu.Lock()
+	defer m.callsMu.Unlock()
 	m.Calls = append(m.Calls, Call{Method: method, Args: args})
 }
 

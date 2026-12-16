@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"sync"
+
 	"Noooste/garage-ui/internal/authz"
 	"Noooste/garage-ui/internal/models"
 	"Noooste/garage-ui/internal/services"
@@ -43,47 +45,44 @@ func (h *BucketHandler) ListBuckets(c fiber.Ctx) error {
 		)
 	}
 
-	// Convert admin bucket response to BucketInfo
+	// Keep only buckets the caller may list before asking for details:
+	// the per-bucket admin call is the expensive part, and a team-scoped
+	// user should not pay for buckets they will never see.
 	buckets := make([]models.BucketInfo, 0, len(adminBuckets))
 	for _, adminBucket := range adminBuckets {
-		// Get the bucket name from global aliases
-		var bucketName string
-		if len(adminBucket.GlobalAliases) > 0 {
-			bucketName = adminBucket.GlobalAliases[0]
-		} else {
-			// Skip buckets without global aliases
+		// Buckets without a global alias are not addressable by name.
+		if len(adminBucket.GlobalAliases) == 0 {
 			continue
 		}
-
-		// Get detailed bucket info from Admin API to retrieve object count and size
-		detailedInfo, err := h.adminService.GetBucketInfoByAlias(ctx, bucketName)
-		if err != nil {
-			// If we can't get detailed info, return basic info without stats
-			buckets = append(buckets, models.BucketInfo{
-				Name:         bucketName,
-				CreationDate: adminBucket.Created,
-				Region:       "",
-			})
-			continue
-		}
-
-		bucketInfo := models.BucketInfo{
-			Name:          bucketName,
-			CreationDate:  adminBucket.Created,
-			Region:        "",
-			ObjectCount:   &detailedInfo.Objects,
-			Size:          &detailedInfo.Bytes,
-			WebsiteAccess: detailedInfo.WebsiteAccess,
-			WebsiteConfig: detailedInfo.WebsiteConfig,
-			Quotas:        detailedInfo.Quotas,
-		}
-
-		buckets = append(buckets, bucketInfo)
+		buckets = append(buckets, models.BucketInfo{Name: adminBucket.GlobalAliases[0], CreationDate: adminBucket.Created})
 	}
-
 	if subj, ok := authz.SubjectFrom(c); ok {
 		buckets = filterBucketsForSubject(buckets, subj)
 	}
+
+	// Object counts, sizes, website and quotas come from one admin call per
+	// bucket. Run them concurrently (bounded) instead of one after another.
+	sem := make(chan struct{}, bucketDetailConcurrency)
+	var wg sync.WaitGroup
+	for i := range buckets {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(b *models.BucketInfo) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			detailedInfo, err := h.adminService.GetBucketInfoByAlias(ctx, b.Name)
+			if err != nil || detailedInfo == nil {
+				// Basic info without stats.
+				return
+			}
+			b.ObjectCount = &detailedInfo.Objects
+			b.Size = &detailedInfo.Bytes
+			b.WebsiteAccess = detailedInfo.WebsiteAccess
+			b.WebsiteConfig = detailedInfo.WebsiteConfig
+			b.Quotas = detailedInfo.Quotas
+		}(&buckets[i])
+	}
+	wg.Wait()
 
 	response := models.BucketListResponse{
 		Buckets: buckets,
@@ -504,6 +503,9 @@ func (h *BucketHandler) UpdateBucketQuotas(c fiber.Ctx) error {
 // filterBucketsForSubject applies the access-control view of a bucket list:
 // a bucket is visible iff the subject holds bucket.list for it, and each
 // visible bucket carries the subject's effective permissions.
+// bucketDetailConcurrency bounds the parallel admin calls ListBuckets makes.
+const bucketDetailConcurrency = 8
+
 func filterBucketsForSubject(buckets []models.BucketInfo, subj authz.Subject) []models.BucketInfo {
 	out := make([]models.BucketInfo, 0, len(buckets))
 	for _, b := range buckets {
