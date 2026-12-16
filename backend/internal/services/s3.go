@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -23,6 +24,11 @@ type S3Service struct {
 	client       *minio.Client
 	config       *config.GarageConfig
 	adminService AdminService
+	// transport is shared by every per-request minio client. minio.New
+	// builds a fresh http.Transport when none is given, so each API call
+	// used to open (and leave idle) its own connection pool, paying a TCP
+	// and TLS handshake to Garage every time.
+	transport http.RoundTripper
 }
 
 // NewS3Service creates a new S3 service instance using MinIO SDK
@@ -38,9 +44,15 @@ func NewS3Service(cfg *config.GarageConfig, adminService AdminService) *S3Servic
 		cfg.UseSSL = true
 	}
 
+	transport, err := minio.DefaultTransport(cfg.UseSSL)
+	if err != nil {
+		panic(fmt.Errorf("failed to create the S3 HTTP transport: %w", err))
+	}
+
 	client, err := minio.New(cfg.Endpoint, &minio.Options{
-		Secure: cfg.UseSSL,
-		Region: cfg.Region,
+		Secure:    cfg.UseSSL,
+		Region:    cfg.Region,
+		Transport: transport,
 	})
 	if err != nil {
 		panic(fmt.Errorf("failed to create MinIO client: %w", err))
@@ -50,7 +62,19 @@ func NewS3Service(cfg *config.GarageConfig, adminService AdminService) *S3Servic
 		client:       client,
 		config:       cfg,
 		adminService: adminService,
+		transport:    transport,
 	}
+}
+
+// newClient returns a minio client signing with creds over the shared
+// transport.
+func (s *S3Service) newClient(creds *credentials.Credentials) (*minio.Client, error) {
+	return minio.New(s.config.Endpoint, &minio.Options{
+		Creds:     creds,
+		Secure:    s.config.UseSSL,
+		Region:    s.config.Region,
+		Transport: s.transport,
+	})
 }
 
 // Operation is a bitmask of S3 permissions a call needs. Combine with bitwise
@@ -143,11 +167,7 @@ func (s *S3Service) getMinioClient(ctx context.Context, bucketName string, op Op
 	}
 
 	// Create MinIO client with bucket-specific credentials
-	client, err := minio.New(s.config.Endpoint, &minio.Options{
-		Creds:  creds,
-		Secure: s.config.UseSSL,
-		Region: s.config.Region,
-	})
+	client, err := s.newClient(creds)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create MinIO client for bucket %s: %w", bucketName, err)
 	}

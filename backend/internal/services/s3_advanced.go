@@ -551,11 +551,7 @@ func (s *S3Service) getCrossBucketClient(ctx context.Context, srcBucket string, 
 		if err != nil || details.SecretAccessKey == nil {
 			continue
 		}
-		return minio.New(s.config.Endpoint, &minio.Options{
-			Creds:  credentials.NewStaticV4(details.AccessKeyID, *details.SecretAccessKey, ""),
-			Secure: s.config.UseSSL,
-			Region: s.config.Region,
-		})
+		return s.newClient(credentials.NewStaticV4(details.AccessKeyID, *details.SecretAccessKey, ""))
 	}
 	return nil, fmt.Errorf("no single access key can read %s and write %s; give one key access to both buckets", srcBucket, dstBucket)
 }
