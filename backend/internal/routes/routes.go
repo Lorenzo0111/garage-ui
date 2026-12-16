@@ -10,6 +10,7 @@ import (
 	"html"
 	"net/url"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -458,9 +459,15 @@ func SetupRoutes(
 		// served from here: it is the one file that has to go through the
 		// base-path injection below, and requesting it by name would
 		// otherwise hand out the build's placeholder base href.
-		filePath := filepath.Join(frontendPath, path)
-		if info, err := os.Stat(filePath); path != "/index.html" && err == nil && !info.IsDir() {
-			if strings.HasPrefix(path, "/assets/") {
+		//
+		// c.Path() is the raw request path: fasthttp's normalization does not
+		// apply to it, so "/../config.yaml" arrives as is. Cleaning it as a
+		// rooted path drops every leading dot segment, which keeps the join
+		// inside the frontend directory.
+		cleanPath := pathpkg.Clean("/" + path)
+		filePath := filepath.Join(frontendPath, filepath.FromSlash(cleanPath))
+		if info, err := os.Stat(filePath); cleanPath != "/index.html" && err == nil && !info.IsDir() && isWithinDir(frontendPath, filePath) {
+			if strings.HasPrefix(cleanPath, "/assets/") {
 				c.Set(fiber.HeaderCacheControl, "public, max-age=31536000, immutable")
 			} else {
 				c.Set(fiber.HeaderCacheControl, "no-cache")
@@ -472,6 +479,21 @@ func SetupRoutes(
 		c.Set(fiber.HeaderContentType, fiber.MIMETextHTMLCharsetUTF8)
 		return c.Send(shell)
 	})
+}
+
+// isWithinDir reports whether target resolves inside dir. Second layer
+// behind the rooted path.Clean in the SPA fallback.
+func isWithinDir(dir, target string) bool {
+	absDir, err := filepath.Abs(dir)
+	if err != nil {
+		return false
+	}
+	absTarget, err := filepath.Abs(target)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(absDir, absTarget)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 var (
