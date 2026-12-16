@@ -3,7 +3,7 @@
 replicaCount: 1
 
 image:
-  repository: noooste/garage-ui
+  repository: ghcr.io/lorenzo0111/garage-ui
   pullPolicy: IfNotPresent
   tag: "" # Defaults to the chart appVersion
 

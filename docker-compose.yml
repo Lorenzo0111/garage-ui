@@ -15,7 +15,7 @@ services:
       - "3903:3903"
 
   garage-ui:
-    image: noooste/garage-ui:latest
+    image: ghcr.io/lorenzo0111/garage-ui:latest
     container_name: garage-ui
     restart: unless-stopped
     volumes:

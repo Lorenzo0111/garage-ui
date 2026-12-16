@@ -79,7 +79,7 @@ Access at http://localhost:8080
 ```bash
 docker run -d -p 8080:8080 \
   -v $(pwd)/config.yaml:/app/config.yaml \
-  noooste/garage-ui:latest
+  ghcr.io/lorenzo0111/garage-ui:latest
 ```
 
 ### Kubernetes
@@ -120,7 +120,7 @@ docker run -d -p 8080:8080 \
   -e GARAGE_UI_GARAGE_TOML=/etc/garage.toml \
   -e GARAGE_UI_GARAGE_ENDPOINT=http://garage:3900 \
   -e GARAGE_UI_GARAGE_ADMIN_ENDPOINT=http://garage:3903 \
-  noooste/garage-ui:latest
+  ghcr.io/lorenzo0111/garage-ui:latest
 ```
 
 The endpoint overrides are needed because the container cannot reach `127.0.0.1` on the host.
@@ -232,7 +232,7 @@ Example with Docker Compose secrets:
 ```yaml
 services:
   garage-ui:
-    image: noooste/garage-ui:latest
+    image: ghcr.io/lorenzo0111/garage-ui:latest
     environment:
       GARAGE_UI_AUTH_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
     secrets:
