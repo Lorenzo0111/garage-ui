@@ -6,6 +6,7 @@ import { OIDCLoginView } from '@/components/auth/OIDCLoginView';
 import { TokenLoginForm } from '@/components/auth/TokenLoginForm';
 import { LoadingSpinner } from '@/components/auth/LoadingSpinner';
 import { AuthFrame } from '@/components/auth/AuthFrame';
+import { safeReturnUrl } from '@/lib/return-url';
 
 export function Login() {
   const { config, isLoading, initialize, isAuthenticated } = useAuthStore();
@@ -13,19 +14,19 @@ export function Login() {
   const navigate = useNavigate();
 
   const loginSuccess = searchParams.get('login');
-  const returnUrl = searchParams.get('returnUrl') || '/';
+  const returnUrl = safeReturnUrl(searchParams.get('returnUrl'));
 
   useEffect(() => {
     if (loginSuccess === 'success') {
       initialize().then(() => {
-        navigate(decodeURIComponent(returnUrl));
+        navigate(returnUrl);
       });
     }
   }, [loginSuccess, initialize, navigate, returnUrl]);
 
   useEffect(() => {
     if (isAuthenticated && !loginSuccess) {
-      navigate(decodeURIComponent(returnUrl));
+      navigate(returnUrl);
     }
   }, [isAuthenticated, navigate, returnUrl, loginSuccess]);
 

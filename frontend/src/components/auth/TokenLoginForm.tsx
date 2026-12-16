@@ -4,6 +4,7 @@ import { useAuthStore } from '@/store/auth-store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/section';
+import { safeReturnUrl } from '@/lib/return-url';
 
 export function TokenLoginForm() {
   const [token, setToken] = useState('');
@@ -12,14 +13,14 @@ export function TokenLoginForm() {
   const navigate = useNavigate();
   const { loginToken } = useAuthStore();
 
-  const returnUrl = searchParams.get('returnUrl') || '/';
+  const returnUrl = safeReturnUrl(searchParams.get('returnUrl'));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     try {
       await loginToken(token);
-      navigate(decodeURIComponent(returnUrl));
+      navigate(returnUrl);
     } catch {
       // The store shows the error toast.
     } finally {

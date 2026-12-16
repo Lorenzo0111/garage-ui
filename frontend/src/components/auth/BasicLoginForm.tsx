@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/section';
 import { LogIn } from 'lucide-react';
 import type { AuthConfig } from '@/types/auth';
+import { safeReturnUrl } from '@/lib/return-url';
 
 interface BasicLoginFormProps {
   showOIDC?: boolean;
@@ -20,7 +21,7 @@ export function BasicLoginForm({ showOIDC = false, config }: BasicLoginFormProps
   const navigate = useNavigate();
   const { loginAdmin, loginOIDC } = useAuthStore();
 
-  const returnUrl = searchParams.get('returnUrl') || '/';
+  const returnUrl = safeReturnUrl(searchParams.get('returnUrl'));
   const providerName = config?.oidc?.provider || 'single sign-on';
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -28,7 +29,7 @@ export function BasicLoginForm({ showOIDC = false, config }: BasicLoginFormProps
     setIsLoading(true);
     try {
       await loginAdmin(username, password);
-      navigate(decodeURIComponent(returnUrl));
+      navigate(returnUrl);
     } catch {
       // The store shows the error toast.
     } finally {
