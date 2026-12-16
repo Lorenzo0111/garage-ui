@@ -229,7 +229,7 @@ export const bucketsApi = {
   },
 
   get: async (name: string): Promise<BucketDetails> => {
-    const response = await api.get(`/v1/buckets/${name}`);
+    const response = await api.get(`/v1/buckets/${encodeURIComponent(name)}`);
     return response.data.data;
   },
 
@@ -238,7 +238,7 @@ export const bucketsApi = {
   },
 
   delete: async (name: string): Promise<void> => {
-    await api.delete(`/v1/buckets/${name}`);
+    await api.delete(`/v1/buckets/${encodeURIComponent(name)}`);
   },
 
   grantPermission: async (
@@ -246,14 +246,14 @@ export const bucketsApi = {
     accessKeyId: string,
     permissions: { read: boolean; write: boolean; owner: boolean }
   ): Promise<void> => {
-    await api.post(`/v1/buckets/${bucketName}/permissions`, {
+    await api.post(`/v1/buckets/${encodeURIComponent(bucketName)}/permissions`, {
       accessKeyId,
       permissions,
     });
   },
 
   updateSettings: async (name: string, settings: Partial<BucketDetails>): Promise<void> => {
-    await api.patch(`/v1/buckets/${name}/settings`, settings);
+    await api.patch(`/v1/buckets/${encodeURIComponent(name)}/settings`, settings);
   },
 
   updateBucketWebsite: async (
@@ -293,7 +293,7 @@ export const objectsApi = {
     if (maxKeys) params.max_keys = maxKeys;
     if (continuationToken) params.continuation_token = continuationToken;
 
-    const response = await api.get(`/v1/buckets/${bucket}/objects`, { params });
+    const response = await api.get(`/v1/buckets/${encodeURIComponent(bucket)}/objects`, { params });
     const data = response.data.data;
 
     // Combine objects and prefixes (folders)
@@ -333,7 +333,7 @@ export const objectsApi = {
     const params: any = { search: query };
     if (prefix) params.prefix = prefix;
 
-    const response = await api.get(`/v1/buckets/${bucket}/objects`, { params });
+    const response = await api.get(`/v1/buckets/${encodeURIComponent(bucket)}/objects`, { params });
     const data = response.data.data;
 
     // Search returns a flat list of matching objects (no folders/prefixes).
@@ -359,14 +359,14 @@ export const objectsApi = {
   },
 
   get: async (bucket: string, key: string): Promise<Blob> => {
-    const response = await api.get(`/v1/buckets/${bucket}/objects/${encodeObjectKey(key)}`, {
+    const response = await api.get(`/v1/buckets/${encodeURIComponent(bucket)}/objects/${encodeObjectKey(key)}`, {
       responseType: 'blob'
     });
     return response.data;
   },
 
   getMetadata: async (bucket: string, key: string): Promise<ObjectMetadata> => {
-    const response = await api.get(`/v1/buckets/${bucket}/objects/${encodeObjectKey(key)}/metadata`);
+    const response = await api.get(`/v1/buckets/${encodeURIComponent(bucket)}/objects/${encodeObjectKey(key)}/metadata`);
     const data = response.data.data;
     return {
       key: data.key,
@@ -384,14 +384,14 @@ export const objectsApi = {
   },
 
   createDirectory: async (bucket: string, key: string): Promise<void> => {
-    await api.post(`/v1/buckets/${bucket}/directories`, { key });
+    await api.post(`/v1/buckets/${encodeURIComponent(bucket)}/directories`, { key });
   },
 
   upload: async (bucket: string, key: string, file: File, onProgress?: (progress: number) => void): Promise<void> => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('key', key);
-    await api.post(`/v1/buckets/${bucket}/objects`, formData, {
+    await api.post(`/v1/buckets/${encodeURIComponent(bucket)}/objects`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress: (progressEvent) => {
         if (onProgress && progressEvent.total) {
@@ -408,32 +408,32 @@ export const objectsApi = {
     files.forEach(file => {
       formData.append('files', file);
     });
-    const response = await api.post(`/v1/buckets/${bucket}/objects/upload-multiple`, formData, {
+    const response = await api.post(`/v1/buckets/${encodeURIComponent(bucket)}/objects/upload-multiple`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return response.data.data;
   },
 
   delete: async (bucket: string, key: string): Promise<void> => {
-    await api.delete(`/v1/buckets/${bucket}/objects/${encodeObjectKey(key)}`);
+    await api.delete(`/v1/buckets/${encodeURIComponent(bucket)}/objects/${encodeObjectKey(key)}`);
   },
 
   // Deletes the given object keys and/or recursively deletes every object under
   // each folder prefix in a single request.
   deleteMultiple: async (bucket: string, keys: string[], prefixes: string[] = []): Promise<void> => {
     const payload = { keys, ...(prefixes.length > 0 && { prefixes }) };
-    await api.post(`/v1/buckets/${bucket}/objects/delete-multiple`, payload);
+    await api.post(`/v1/buckets/${encodeURIComponent(bucket)}/objects/delete-multiple`, payload);
   },
 
   getPresignedUrl: async (bucket: string, key: string, expiresIn: number = 3600): Promise<string> => {
-    const response = await api.get(`/v1/buckets/${bucket}/objects/${encodeObjectKey(key)}/presign`, {
+    const response = await api.get(`/v1/buckets/${encodeURIComponent(bucket)}/objects/${encodeObjectKey(key)}/presign`, {
       params: { expires_in: expiresIn }
     });
     return response.data.data.url;
   },
 
   getPreviewUrl: async (bucket: string, key: string): Promise<{ url: string; expiresAt: string }> => {
-    const response = await api.get(`/v1/buckets/${bucket}/objects/${encodeObjectKey(key)}/preview-url`);
+    const response = await api.get(`/v1/buckets/${encodeURIComponent(bucket)}/objects/${encodeObjectKey(key)}/preview-url`);
     const data = response.data.data;
     return { url: data.url, expiresAt: data.expires_at };
   },
@@ -501,12 +501,12 @@ export const accessApi = {
   },
 
   getKey: async (accessKey: string): Promise<AccessKey> => {
-    const response = await api.get(`/v1/users/${accessKey}`);
+    const response = await api.get(`/v1/users/${encodeURIComponent(accessKey)}`);
     return response.data.data;
   },
 
   getSecretKey: async (accessKey: string): Promise<string> => {
-    const response = await api.get(`/v1/users/${accessKey}/secret`);
+    const response = await api.get(`/v1/users/${encodeURIComponent(accessKey)}/secret`);
     return response.data.data.secretKey;
   },
 
@@ -518,11 +518,11 @@ export const accessApi = {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   updateKey: async (accessKey: string, updates: any): Promise<void> => {
-    await api.patch(`/v1/users/${accessKey}`, updates);
+    await api.patch(`/v1/users/${encodeURIComponent(accessKey)}`, updates);
   },
 
   deleteKey: async (accessKey: string): Promise<void> => {
-    await api.delete(`/v1/users/${accessKey}`);
+    await api.delete(`/v1/users/${encodeURIComponent(accessKey)}`);
   },
 };
 
@@ -552,12 +552,12 @@ export const garageApi = {
   },
 
   getNodeInfo: async (nodeId: string = 'self'): Promise<MultiNodeResponse> => {
-    const response = await api.get(`/v1/cluster/nodes/${nodeId}`);
+    const response = await api.get(`/v1/cluster/nodes/${encodeURIComponent(nodeId)}`);
     return response.data.data;
   },
 
   getNodeStatistics: async (nodeId: string): Promise<MultiNodeStatisticsResponse> => {
-    const response = await api.get(`/v1/cluster/nodes/${nodeId}/statistics`);
+    const response = await api.get(`/v1/cluster/nodes/${encodeURIComponent(nodeId)}/statistics`);
     return response.data.data;
   },
 

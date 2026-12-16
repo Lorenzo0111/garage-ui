@@ -171,3 +171,34 @@ describe('401 handling', () => {
     expect(location.href).toBe('/login');
   });
 });
+
+describe('path segments', () => {
+  /** Records every request URL the api instance would send. */
+  function record(instance: AxiosInstance): string[] {
+    const urls: string[] = [];
+    instance.defaults.adapter = (config) => {
+      urls.push(config.url ?? '');
+      return Promise.resolve({ data: { success: true, data: {} }, status: 200, statusText: 'OK', headers: {}, config });
+    };
+    return urls;
+  }
+
+  // Bucket names and access key ids come from the SPA route. A crafted link
+  // must not turn them into extra path segments (client-side path traversal
+  // into another endpoint, e.g. DELETE /users/<id> from the bucket page).
+  it('keeps route-supplied names in a single segment', async () => {
+    stubLocation('/');
+    const { api, instances } = await loadApi('');
+    const urls = record(instances[0]);
+
+    await api.bucketsApi.delete('../users/GK1').catch(() => {});
+    await api.accessApi.deleteKey('../buckets/x').catch(() => {});
+    await api.objectsApi.list('../users/GK1').catch(() => {});
+
+    expect(urls).toEqual([
+      '/v1/buckets/..%2Fusers%2FGK1',
+      '/v1/users/..%2Fbuckets%2Fx',
+      '/v1/buckets/..%2Fusers%2FGK1/objects',
+    ]);
+  });
+});
