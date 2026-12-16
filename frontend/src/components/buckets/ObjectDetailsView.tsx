@@ -5,32 +5,30 @@ import { useBuckets } from '@/hooks/useApi';
 import { useBucketCan } from '@/hooks/usePermissions';
 import type { ObjectMetadata } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { IconTile } from '@/components/ui/icon-tile';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Notice } from '@/components/ui/section';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { ObjectPreview } from '@/components/buckets/ObjectPreview';
-import { ArrowLeft, ChevronRight, Copy, Download, File, Loader2, Trash2 } from 'lucide-react';
+import { CopyMoveDialog, type CopyMode } from '@/components/objects/CopyMoveDialog';
+import { LinkDialog } from '@/components/objects/LinkDialog';
+import { MetadataDialog } from '@/components/objects/MetadataDialog';
+import { ArrowLeft, Copy, Download, FolderInput, Link2, Loader2, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { copyText } from '@/lib/clipboard';
 import { downloadObject, formatBytes } from '@/lib/file-utils';
 import { formatDate } from '@/lib/utils';
 
-function CardSection({ title, children }: { title: string; children: React.ReactNode }) {
+function Row({ label, children, mono }: { label: string; children: React.ReactNode; mono?: boolean }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
-      <div className="border-b border-[var(--border)] px-5 py-3.5">
-        <h3 className="text-[14px] font-semibold tracking-[-0.01em]">{title}</h3>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-[200px_1fr] sm:gap-4">
-      <dt className="text-[12.5px] font-medium text-[var(--muted-foreground)]">{label}</dt>
-      <dd className="text-[13.5px] text-[var(--foreground)] break-words">{children}</dd>
+    <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2.5">
+      <dt className="text-[13px] text-[var(--muted-foreground)]">{label}</dt>
+      <dd className={mono ? 'break-all font-mono text-[12.5px] leading-5' : 'break-words text-[13.5px]'}>{children}</dd>
     </div>
   );
 }
@@ -45,6 +43,12 @@ export function ObjectDetailsView() {
   const canBucket = useBucketCan();
   const canDelete = canBucket(bucket, 'object.delete');
   const canRead = canBucket(bucket, 'object.read');
+  const canWrite = canBucket(bucket, 'object.write');
+
+  const [copyMode, setCopyMode] = useState<CopyMode | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [metaOpen, setMetaOpen] = useState(false);
+  const [reload, setReload] = useState(0);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -79,7 +83,7 @@ export function ObjectDetailsView() {
     return () => {
       stale = true;
     };
-  }, [bucketName, objectKey]);
+  }, [bucketName, objectKey, reload]);
 
   const current = result && result.target === target ? result : null;
   const metadata = current?.metadata ?? null;
@@ -89,11 +93,10 @@ export function ObjectDetailsView() {
   const parentPath = objectKey?.split('/').slice(0, -1).join('/') ?? '';
   const fileName = objectKey?.split('/').pop() || objectKey || '';
   const backHref = `/buckets/${bucketName}/objects${parentPath ? `?prefix=${encodeURIComponent(parentPath + '/')}` : ''}`;
-  const pathSegments = parentPath ? parentPath.split('/').filter(Boolean) : [];
 
   const copy = async (text: string, label = 'Copied') => {
     if (await copyText(text)) toast.success(label);
-    else toast.error('Failed to copy');
+    else toast.error('The clipboard is not available in this browser.');
   };
 
   const handleDownload = () => {
@@ -106,7 +109,7 @@ export function ObjectDetailsView() {
     try {
       setDeleting(true);
       await objectsApi.delete(bucketName, objectKey);
-      toast.success('Object deleted');
+      toast.success(`Deleted ${fileName}`);
       navigate(backHref);
     } catch {
       // error toast handled by axios interceptor
@@ -126,136 +129,193 @@ export function ObjectDetailsView() {
 
   if (error || !metadata) {
     return (
-      <div className="px-7 py-6">
-        <Button variant="secondary" onClick={() => navigate(backHref)} className="mb-4">
-          <ArrowLeft className="h-4 w-4" /> Back
+      <div className="space-y-4 px-6 py-6 lg:px-8">
+        <Button variant="secondary" onClick={() => navigate(backHref)}>
+          <ArrowLeft className="h-4 w-4" /> Back to folder
         </Button>
-        <div className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-5 py-4 text-[13.5px] text-[var(--destructive)]">
-          {error || 'Object not found'}
-        </div>
+        <Notice tone="danger">{error || 'This object no longer exists. It may have been moved or deleted.'}</Notice>
       </div>
     );
   }
 
-  return (
-    <div className="px-7 py-6 space-y-6">
-      {/* Back + breadcrumb */}
-      <div className="flex items-center gap-2 text-[13px] text-[var(--muted-foreground)]">
-        <Link
-          to={backHref}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Objects
-        </Link>
-        {pathSegments.map((seg, i) => (
-          <span key={i} className="inline-flex items-center gap-1">
-            <ChevronRight className="h-3.5 w-3.5 opacity-50" />
-            <span className="font-mono">{seg}</span>
-          </span>
-        ))}
-        <ChevronRight className="h-3.5 w-3.5 opacity-50" />
-        <span className="truncate font-mono text-[var(--foreground)]">{fileName}</span>
-      </div>
+  const userMeta = Object.entries(metadata.metadata ?? {});
 
-      {/* Hero */}
-      <section className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <IconTile icon={<File />} tone="primary" size="lg" />
-          <div className="min-w-0">
-            <h1 className="truncate text-[22px] font-semibold tracking-[-0.02em]">{fileName}</h1>
-            <button
-              type="button"
-              onClick={() => copy(metadata.key, 'Object key copied')}
-              title="Copy key"
-              className="group mt-1 inline-flex max-w-full items-center gap-1.5 truncate font-mono text-[13px] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-            >
-              <span className="truncate">{metadata.key}</span>
-              <Copy className="h-3 w-3 flex-shrink-0 opacity-60 group-hover:opacity-100" />
-            </button>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <Badge>{formatBytes(metadata.size)}</Badge>
-              <Badge>{metadata.contentType || 'application/octet-stream'}</Badge>
-              {metadata.storageClass && <Badge>{metadata.storageClass}</Badge>}
-            </div>
-          </div>
+  return (
+    <div className="space-y-6 px-6 py-6 lg:px-8">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <Link
+            to={backHref}
+            className="inline-flex items-center gap-1.5 rounded-sm text-[13px] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span className="font-mono">{parentPath ? `${parentPath}/` : bucketName}</span>
+          </Link>
+          <h2 className="type-heading mt-1.5 break-all text-[22px] leading-tight">{fileName}</h2>
+          <p className="mt-1 text-[13.5px] tabular text-[var(--muted-foreground)]">
+            {formatBytes(metadata.size)}, modified {formatDate(metadata.lastModified)}
+          </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={handleDownload}>
             <Download className="h-4 w-4" /> Download
           </Button>
-          {canDelete && (
-            <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
-              <Trash2 className="h-4 w-4" /> Delete
-            </Button>
+          <Button variant="secondary" onClick={() => setShareOpen(true)}>
+            <Link2 className="h-4 w-4" /> Share link
+          </Button>
+          {(canWrite || canDelete) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <Button variant="secondary" size="icon" aria-label="More actions">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canWrite && (
+                  <>
+                    <DropdownMenuItem onClick={() => setMetaOpen(true)}>
+                      <Pencil className="h-4 w-4" /> Edit headers and metadata…
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setCopyMode('copy')}>
+                      <Copy className="h-4 w-4" /> Copy…
+                    </DropdownMenuItem>
+                  </>
+                )}
+                {canWrite && canDelete && (
+                  <DropdownMenuItem onClick={() => setCopyMode('move')}>
+                    <FolderInput className="h-4 w-4" /> Move or rename…
+                  </DropdownMenuItem>
+                )}
+                {canDelete && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="text-[var(--destructive)]" onClick={() => setDeleteOpen(true)}>
+                      <Trash2 className="h-4 w-4" /> Delete
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
-      </section>
+      </div>
 
-      {/* Details */}
-      <CardSection title="Details">
-        <dl className="divide-y divide-[var(--border)]">
-          <DetailRow label="Size">{formatBytes(metadata.size)}</DetailRow>
-          <DetailRow label="Content type">{metadata.contentType || 'application/octet-stream'}</DetailRow>
-          <DetailRow label="Storage class">{metadata.storageClass || 'Standard'}</DetailRow>
-          <DetailRow label="Last modified">{formatDate(metadata.lastModified)}</DetailRow>
-          <DetailRow label="ETag">
-            <button
-              type="button"
-              onClick={() => copy(metadata.etag, 'ETag copied')}
-              className="inline-flex max-w-full items-center gap-1.5 truncate rounded-md bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[12.5px] hover:bg-[var(--accent)]"
-            >
-              <span className="truncate">{metadata.etag}</span>
-              <Copy className="h-3 w-3 flex-shrink-0 opacity-60" />
-            </button>
-          </DetailRow>
-          {metadata.versionId && (
-            <DetailRow label="Version ID">
-              <span className="font-mono text-[12.5px]">{metadata.versionId}</span>
-            </DetailRow>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <section aria-label="Preview" className="min-w-0 overflow-hidden rounded-md border border-[var(--border)] bg-[var(--card)]">
+          {canRead && bucketName && objectKey ? (
+            <ObjectPreview
+              bucket={bucketName}
+              objectKey={objectKey}
+              size={metadata.size}
+              contentType={metadata.contentType}
+              onDownload={handleDownload}
+            />
+          ) : (
+            <div className="px-5 py-10 text-center text-[13px] text-[var(--muted-foreground)]">
+              Your account cannot read this object's contents.
+            </div>
           )}
-        </dl>
-      </CardSection>
+        </section>
 
-      {/* Custom metadata */}
-      {metadata.metadata && Object.keys(metadata.metadata).length > 0 && (
-        <CardSection title="Custom metadata">
-          <dl className="divide-y divide-[var(--border)]">
-            {Object.entries(metadata.metadata).map(([key, value]) => (
-              <DetailRow key={key} label={key}>
-                <span className="font-mono text-[12.5px]">{value}</span>
-              </DetailRow>
-            ))}
-          </dl>
-        </CardSection>
-      )}
-
-      {/* Preview */}
-      <CardSection title="Preview">
-        {canRead && bucketName && objectKey ? (
-          <ObjectPreview
-            bucket={bucketName}
-            objectKey={objectKey}
-            size={metadata.size}
-            contentType={metadata.contentType}
-            onDownload={handleDownload}
-          />
-        ) : (
-          <div className="px-5 py-10 text-center text-[13px] text-[var(--muted-foreground)]">
-            No preview available for this object.
+        <aside className="space-y-6">
+          <div>
+            <h3 className="type-heading text-[15px]">Object</h3>
+            <dl className="mt-1 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+              <Row label="Key" mono>
+                <button
+                  type="button"
+                  onClick={() => copy(metadata.key, 'Copied key')}
+                  className="text-left hover:underline hover:decoration-[var(--signal)] hover:decoration-2"
+                  title="Copy key"
+                >
+                  {metadata.key}
+                </button>
+              </Row>
+              <Row label="Size">
+                <span className="tabular">{formatBytes(metadata.size)}</span>{' '}
+                <span className="tabular text-[var(--muted-foreground)]">({metadata.size.toLocaleString()} bytes)</span>
+              </Row>
+              <Row label="Last modified">{formatDate(metadata.lastModified)}</Row>
+              <Row label="ETag" mono>
+                <button type="button" onClick={() => copy(metadata.etag, 'Copied ETag')} className="text-left hover:underline" title="Copy ETag">
+                  {metadata.etag}
+                </button>
+              </Row>
+              <Row label="Storage class">{metadata.storageClass || 'Standard'}</Row>
+              {metadata.versionId && <Row label="Version ID" mono>{metadata.versionId}</Row>}
+            </dl>
           </div>
-        )}
-      </CardSection>
+
+          <div>
+            <div className="flex items-baseline justify-between">
+              <h3 className="type-heading text-[15px]">Headers</h3>
+              {canWrite && (
+                <Button variant="link" size="sm" onClick={() => setMetaOpen(true)}>
+                  Edit
+                </Button>
+              )}
+            </div>
+            <dl className="mt-1 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+              <Row label="Content-Type" mono>{metadata.contentType || 'application/octet-stream'}</Row>
+              <Row label="Cache-Control" mono>{metadata.cacheControl || <span className="font-sans text-[var(--muted-foreground)]">Not set</span>}</Row>
+              <Row label="Disposition" mono>{metadata.contentDisposition || <span className="font-sans text-[var(--muted-foreground)]">Not set</span>}</Row>
+              {metadata.contentEncoding && <Row label="Encoding" mono>{metadata.contentEncoding}</Row>}
+              {metadata.contentLanguage && <Row label="Language" mono>{metadata.contentLanguage}</Row>}
+            </dl>
+          </div>
+
+          <div>
+            <h3 className="type-heading text-[15px]">Custom metadata</h3>
+            {userMeta.length > 0 ? (
+              <dl className="mt-1 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+                {userMeta.map(([key, value]) => (
+                  <Row key={key} label={key} mono>
+                    {value}
+                  </Row>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-1 text-[13px] text-[var(--muted-foreground)]">
+                None. Custom metadata is returned as <span className="font-mono">x-amz-meta-*</span> headers.
+              </p>
+            )}
+          </div>
+        </aside>
+      </div>
 
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title={`Delete "${fileName}"?`}
-        description="Applications referencing this object will no longer be able to read it."
+        title={`Delete ${fileName}?`}
+        description="The object is removed for good: Garage keeps no previous versions. Anything that links to it will get a 404."
         confirmLabel="Delete object"
         loading={deleting}
         onConfirm={handleDelete}
       />
+      {bucketName && (
+        <>
+          <CopyMoveDialog
+            open={copyMode !== null}
+            onOpenChange={(o) => !o && setCopyMode(null)}
+            bucketName={bucketName}
+            sourceKey={metadata.key}
+            mode={copyMode ?? 'copy'}
+            onDone={(dest) => {
+              if (copyMode === 'move') navigate(`/buckets/${dest.bucket}/objects/${encodeURIComponent(dest.key)}`, { replace: true });
+            }}
+          />
+          <LinkDialog open={shareOpen} onOpenChange={setShareOpen} bucketName={bucketName} kind="download" objectKey={metadata.key} />
+          <MetadataDialog
+            open={metaOpen}
+            onOpenChange={(o) => {
+              setMetaOpen(o);
+              if (!o) setReload((n) => n + 1);
+            }}
+            bucketName={bucketName}
+            metadata={metadata}
+          />
+        </>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useParams } from 'react-router';
-import { Copy, Upload } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { copyText } from '@/lib/clipboard';
@@ -72,11 +72,6 @@ export function BucketDetailShell() {
             <Button variant="secondary" onClick={copyUrl}>
               <Copy /> Copy s3:// URL
             </Button>
-            {canBucket(bucket, 'object.write') && (
-              <Button variant="primary" onClick={() => document.dispatchEvent(new CustomEvent('bucket:upload'))}>
-                <Upload /> Upload
-              </Button>
-            )}
           </div>
         </div>
       </section>

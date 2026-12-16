@@ -1,6 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {useNavigate} from 'react-router';
-import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
 import {Checkbox} from '@/components/ui/checkbox';
 import {SortableTableHead, Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
@@ -12,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {ChevronLeft, ChevronRight, Download, Eye, FileIcon, FolderIcon, Loader2, MoreVertical, Trash2} from 'lucide-react';
+import {ChevronLeft, ChevronRight, Copy, Download, Eye, FileIcon, FolderIcon, FolderInput, Link2, Loader2, MoreHorizontal, Trash2} from 'lucide-react';
 import {Select, SelectOption} from '@/components/ui/select';
 import {downloadObject, formatBytes, formatRelativeTime} from '@/lib/file-utils';
 import {sortItems} from '@/lib/sort-utils';
@@ -38,6 +37,10 @@ interface ObjectsTableProps {
   // permission; canDelete (below) is derived from onDeleteObject.
   onDeleteObject?: (object: S3Object) => void;
   onDeleteFolder?: (object: S3Object) => void;
+  // Optional actions, withheld when the user lacks the matching permission.
+  onCopy?: (object: S3Object) => void;
+  onMove?: (object: S3Object) => void;
+  onShare?: (object: S3Object) => void;
   onToggleFileSelection: (key: string) => void;
   onToggleFolderSelection: (key: string) => void;
   // Receives the keys of the currently *visible* (filtered) rows so selection
@@ -68,6 +71,9 @@ export function ObjectsTable({
   onNavigateToFolder,
   onDeleteObject,
   onDeleteFolder,
+  onCopy,
+  onMove,
+  onShare,
   onToggleFileSelection,
   onToggleFolderSelection,
   onSelectAll,
@@ -203,8 +209,8 @@ export function ObjectsTable({
   // Browsing is server-paginated, so a column sort can only reorder the rows
   // of the page on screen. Say so once there is more than one page.
   const pageInfo = isDeepSearching
-    ? `Page ${pageIndex + 1} of ${totalPages} • ${filteredObjects.length} match${filteredObjects.length !== 1 ? 'es' : ''}${isTruncated ? ' (capped, refine to narrow)' : ''}`
-    : `Page ${pageIndex + 1} • Showing ${pageObjects.length} item${pageObjects.length !== 1 ? 's' : ''}${hasPrevious || hasNext ? ' • sorted within this page' : ''}`;
+    ? `Page ${pageIndex + 1} of ${totalPages}, ${filteredObjects.length} match${filteredObjects.length !== 1 ? 'es' : ''}${isTruncated ? ' (capped, narrow the search to see more)' : ''}`
+    : `Page ${pageIndex + 1}, ${pageObjects.length} item${pageObjects.length !== 1 ? 's' : ''}${hasPrevious || hasNext ? ', sorted within this page' : ''}`;
 
   const handleItemsPerPageChange = (value: string) => {
     onItemsPerPageChange(Number(value));
@@ -243,10 +249,10 @@ export function ObjectsTable({
               </TableHead>
             )}
           <SortableTableHead column="name" sort={sort} onSort={handleSort}>
-            Objects
+            Name
           </SortableTableHead>
           <TableHead className="hidden lg:table-cell">Type</TableHead>
-          <TableHead className="hidden lg:table-cell">Storage Class</TableHead>
+          <TableHead className="hidden lg:table-cell">Storage class</TableHead>
           <SortableTableHead column="size" sort={sort} onSort={handleSort} className="hidden sm:table-cell">
             Size
           </SortableTableHead>
@@ -260,20 +266,20 @@ export function ObjectsTable({
         {isLoading ? (
           <TableRow>
             <TableCell colSpan={canDelete ? 7 : 6} className="text-center py-12">
-              <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                <Loader2 className="h-5 w-5 animate-spin" />
-                <span>Loading objects...</span>
+              <div className="flex items-center justify-center gap-2 text-[var(--muted-foreground)]">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Loading objects…</span>
               </div>
             </TableCell>
           </TableRow>
         ) : filteredObjects.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={canDelete ? 7 : 6} className="text-center py-12 text-muted-foreground">
+            <TableCell colSpan={canDelete ? 7 : 6} className="text-center py-12 text-[var(--muted-foreground)]">
               {searchQuery
-                ? 'No objects found matching your search'
+                ? 'No object name matches this search.'
                 : isDragActive
-                ? 'Drop files or folders here'
-                : 'No objects in this location'}
+                ? 'Drop files or folders here to upload them.'
+                : 'This folder is empty. Drop files here to upload them.'}
             </TableCell>
           </TableRow>
         ) : (
@@ -299,21 +305,21 @@ export function ObjectsTable({
               <TableCell>
                 <div className="flex items-center gap-2">
                   {obj.isFolder ? (
-                    <FolderIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <FolderIcon className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                   ) : (
-                    <FileIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <FileIcon className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                   )}
                   {obj.isFolder ? (
                     <button
                       onClick={() => onNavigateToFolder(obj.key)}
-                      className="font-medium cursor-pointer underline hover:text-primary whitespace-nowrap"
+                      className="cursor-pointer whitespace-nowrap font-medium hover:underline hover:decoration-[var(--signal)] hover:decoration-2 hover:underline-offset-4"
                     >
                       {obj.key.replace(currentPath, '').replace(/\/$/, '')}
                     </button>
                   ) : (
                     <button
                       onClick={() => navigate(`/buckets/${bucketName}/objects/${encodeURIComponent(obj.key)}`)}
-                      className="font-medium cursor-pointer hover:underline hover:text-primary whitespace-nowrap"
+                      className="cursor-pointer whitespace-nowrap hover:underline hover:decoration-[var(--signal)] hover:decoration-2 hover:underline-offset-4"
                     >
                       {obj.key.replace(currentPath, '')}
                     </button>
@@ -321,21 +327,21 @@ export function ObjectsTable({
                 </div>
               </TableCell>
               <TableCell className="hidden lg:table-cell">
-                {obj.isFolder ? 'Directory' : (obj.contentType || 'application/octet-stream')}
+                <span className="font-mono text-[12.5px] text-[var(--muted-foreground)]">{obj.isFolder ? 'folder' : (obj.contentType || 'application/octet-stream')}</span>
               </TableCell>
               <TableCell className="hidden lg:table-cell">
                 {obj.storageClass && (
-                  <Badge variant="neutral">{obj.storageClass}</Badge>
+                  <span className="font-mono text-[12.5px] text-[var(--muted-foreground)]">{obj.storageClass}</span>
                 )}
               </TableCell>
-              <TableCell className="hidden sm:table-cell">{obj.isFolder ? null : formatBytes(obj.size)}</TableCell>
+              <TableCell className="tabular hidden sm:table-cell">{obj.isFolder ? null : formatBytes(obj.size)}</TableCell>
               <TableCell className="hidden sm:table-cell">
                 {obj.lastModified ? (() => {
                   const d = new Date(obj.lastModified);
                   return (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <div className="decoration-dashed decoration-1 underline underline-offset-6 cursor-pointer text-muted-foreground hover:text-foreground transition-colors">
+                        <div className="tabular cursor-default whitespace-nowrap text-[var(--muted-foreground)] underline decoration-dotted decoration-1 underline-offset-4 hover:text-[var(--foreground)]">
                           {d.toLocaleDateString('en-GB', {
                             day: '2-digit',
                             month: 'short',
@@ -345,14 +351,14 @@ export function ObjectsTable({
                             minute: '2-digit',
                             second: '2-digit',
                             hour12: false,
-                          })} CET
+                          })}
                         </div>
                       </TooltipTrigger>
                       <TooltipContent>
                         <div className="space-y-1 min-w-max">
                           <div className="flex gap-3 items-center">
-                            <span className="text-sm text-gray-400 w-20 text-right">UTC</span>
-                            <span className="text-sm text-white">
+                            <span className="w-20 text-right text-[12px] opacity-70">UTC</span>
+                            <span className="text-[12px]">
                               {d.toLocaleString('en-GB', {
                                 day: '2-digit',
                                 month: 'short',
@@ -366,14 +372,14 @@ export function ObjectsTable({
                             </span>
                           </div>
                           <div className="flex gap-3 items-center">
-                            <span className="text-sm text-gray-400 w-20 text-right">Relative</span>
-                            <span className="text-sm text-white">
+                            <span className="w-20 text-right text-[12px] opacity-70">Relative</span>
+                            <span className="text-[12px]">
                               {formatRelativeTime(d)}
                             </span>
                           </div>
                           <div className="flex gap-3 items-center">
-                            <span className="text-sm text-gray-400 w-20 text-right">Timestamp</span>
-                            <span className="text-sm text-white font-mono">
+                            <span className="w-20 text-right text-[12px] opacity-70">Timestamp</span>
+                            <span className="font-mono text-[12px]">
                               {d.toISOString()}
                             </span>
                           </div>
@@ -387,8 +393,8 @@ export function ObjectsTable({
                 {obj.isFolder ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger>
-                      <Button variant="ghost" size="icon" className="-m-6 top-1 relative">
-                        <MoreVertical className="h-4 w-4" />
+                      <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${obj.key}`}>
+                        <MoreHorizontal />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -396,11 +402,23 @@ export function ObjectsTable({
                         <FolderIcon className="h-4 w-4" />
                         Open
                       </DropdownMenuItem>
+                      {onCopy && (
+                        <DropdownMenuItem onClick={() => onCopy(obj)}>
+                          <Copy className="h-4 w-4" />
+                          Copy folder…
+                        </DropdownMenuItem>
+                      )}
+                      {onMove && (
+                        <DropdownMenuItem onClick={() => onMove(obj)}>
+                          <FolderInput className="h-4 w-4" />
+                          Move or rename…
+                        </DropdownMenuItem>
+                      )}
                       {onDeleteFolder && (
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            className="text-destructive"
+                            className="text-[var(--destructive)]"
                             onClick={() => onDeleteFolder(obj)}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -413,24 +431,42 @@ export function ObjectsTable({
                 ) : (
                   <DropdownMenu>
                     <DropdownMenuTrigger>
-                      <Button variant="ghost" size="icon" className="-m-6 top-1 relative">
-                        <MoreVertical className="h-4 w-4" />
+                      <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${obj.key}`}>
+                        <MoreHorizontal />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => navigate(`/buckets/${bucketName}/objects/${encodeURIComponent(obj.key)}`)}>
                         <Eye className="h-4 w-4" />
-                        View Details
+                        View details
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => downloadObject(bucketName, obj.key)}>
                         <Download className="h-4 w-4" />
                         Download
                       </DropdownMenuItem>
+                      {onShare && (
+                        <DropdownMenuItem onClick={() => onShare(obj)}>
+                          <Link2 className="h-4 w-4" />
+                          Share link…
+                        </DropdownMenuItem>
+                      )}
+                      {onCopy && (
+                        <DropdownMenuItem onClick={() => onCopy(obj)}>
+                          <Copy className="h-4 w-4" />
+                          Copy…
+                        </DropdownMenuItem>
+                      )}
+                      {onMove && (
+                        <DropdownMenuItem onClick={() => onMove(obj)}>
+                          <FolderInput className="h-4 w-4" />
+                          Move or rename…
+                        </DropdownMenuItem>
+                      )}
                       {onDeleteObject && (
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            className="text-destructive"
+                            className="text-[var(--destructive)]"
                             onClick={() => onDeleteObject(obj)}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -452,10 +488,10 @@ export function ObjectsTable({
 
     {/* Pagination Controls */}
     {(filteredObjects.length > 0 || hasPrevious) && (
-      <div className="flex flex-col lg:flex-row items-center justify-between gap-4 px-4 py-4 border-t bg-background">
+      <div className="flex flex-col items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-3 lg:flex-row">
         {/* Items per page selector */}
-        <div className="flex items-center gap-2 text-sm relative z-10">
-          <span className="text-muted-foreground">Items per page:</span>
+        <div className="relative z-10 flex items-center gap-2 text-[13px]">
+          <span className="text-[var(--muted-foreground)]">Rows per page</span>
           <Select value={itemsPerPage.toString()} onChange={handleItemsPerPageChange}>
             <SelectOption value="10">10</SelectOption>
             <SelectOption value="25">25</SelectOption>
@@ -469,14 +505,14 @@ export function ObjectsTable({
         <div className="flex w-full flex-row items-center justify-center gap-2 sm:w-auto sm:gap-4">
           <span
             title={pageInfo}
-            className="min-w-0 truncate whitespace-nowrap text-left text-sm text-muted-foreground"
+            className="tabular min-w-0 truncate whitespace-nowrap text-left text-[13px] text-[var(--muted-foreground)]"
           >
             {pageInfo}
           </span>
 
           <div className="flex shrink-0 items-center justify-center gap-2">
             <Button
-              variant="primary"
+              variant="secondary"
               size="sm"
               onClick={handlePreviousPage}
               disabled={!hasPrevious}
@@ -489,7 +525,7 @@ export function ObjectsTable({
             </Button>
 
             <Button
-              variant="primary"
+              variant="secondary"
               size="sm"
               onClick={handleNextPage}
               disabled={!hasNext}

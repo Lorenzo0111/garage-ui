@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useState } from 'react';
+import { useParams, useSearchParams } from 'react-router';
 import { ObjectBrowserView } from '@/components/buckets/ObjectBrowserView';
 import { useBucketObjects } from '@/hooks/useBucketObjects';
 import { useBuckets } from '@/hooks/useApi';
@@ -7,7 +7,6 @@ import { useBucketCan } from '@/hooks/usePermissions';
 
 export function BucketObjects() {
   const { bucketName = '' } = useParams<{ bucketName: string }>();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const { data: buckets = [] } = useBuckets();
@@ -85,31 +84,9 @@ export function BucketObjects() {
   const handleRefresh = async () => {
     await fetchObjects(undefined, true);
   };
-  const handleBackToBuckets = () => navigate('/buckets');
-
-  // CustomEvent bridge for the Upload button in BucketDetailShell hero.
-  const uploadInputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const handler = () => {
-      if (canWrite) uploadInputRef.current?.click();
-    };
-    document.addEventListener('bucket:upload', handler);
-    return () => document.removeEventListener('bucket:upload', handler);
-  }, [canWrite]);
 
   return (
     <>
-      <input
-        ref={uploadInputRef}
-        type="file"
-        multiple
-        hidden
-        onChange={async (e) => {
-          const files = Array.from(e.target.files ?? []);
-          if (files.length > 0) await uploadFiles(files);
-          e.target.value = '';
-        }}
-      />
       <ObjectBrowserView
         bucketName={bucketName}
         objects={objects}
@@ -124,7 +101,8 @@ export function BucketObjects() {
         onSearchChange={setSearchQuery}
         onDeepSearchChange={setDeepSearch}
         onNavigateToFolder={handleNavigateToFolder}
-        onBackToBuckets={handleBackToBuckets}
+        canCopy={canWrite}
+        canMove={canWrite && canDelete}
         onUploadFiles={canWrite ? uploadFiles : undefined}
         uploadTasks={uploadTasks}
         onDeleteObject={canDelete ? deleteObject : undefined}

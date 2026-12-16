@@ -7,7 +7,10 @@ import {CreateDirectoryDialog} from './CreateDirectoryDialog';
 import {DeleteObjectDialog} from './DeleteObjectDialog';
 import {ConfirmDialog} from '@/components/ui/confirm-dialog';
 import {UploadProgress} from './UploadProgress';
-import {ArrowLeft, ChevronRight, FolderPlus, Home, RotateCwIcon, ScanSearch, Search, Trash, Upload} from 'lucide-react';
+import {FolderPlus, Link2, RotateCwIcon, ScanSearch, Search, Trash, Upload} from 'lucide-react';
+import {CopyMoveDialog, type CopyMode} from '@/components/objects/CopyMoveDialog';
+import {LinkDialog} from '@/components/objects/LinkDialog';
+import {cn} from '@/lib/utils';
 import {getBreadcrumbs} from '@/lib/file-utils';
 import type {S3Object, UploadTask} from '@/types';
 
@@ -25,7 +28,11 @@ interface ObjectBrowserViewProps {
   onSearchChange: (query: string) => void;
   onDeepSearchChange: (enabled: boolean) => void;
   onNavigateToFolder: (path: string) => void;
-  onBackToBuckets: () => void;
+  onBackToBuckets?: () => void;
+  /** object.read + object.write: copy within or across buckets. */
+  canCopy?: boolean;
+  /** canCopy + object.delete: move and rename. */
+  canMove?: boolean;
   onUploadFiles?: (files: File[]) => Promise<boolean>;
   uploadTasks: UploadTask[];
   onDeleteObject?: (key: string) => Promise<boolean>;
@@ -54,8 +61,9 @@ export function ObjectBrowserView({
   onSearchChange,
   onDeepSearchChange,
   onNavigateToFolder,
-  onBackToBuckets,
   onUploadFiles,
+  canCopy = false,
+  canMove = false,
   uploadTasks,
   onDeleteObject,
   onDeleteMultipleObjects,
@@ -77,6 +85,8 @@ export function ObjectBrowserView({
   // Holds the keys/prefixes awaiting confirmation in the bulk-delete dialog.
   const [pendingDelete, setPendingDelete] = useState<{ keys: string[]; prefixes: string[] } | null>(null);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [copyTarget, setCopyTarget] = useState<{ key: string; mode: CopyMode } | null>(null);
+  const [linkTarget, setLinkTarget] = useState<{ key: string; kind: 'download' | 'upload' } | null>(null);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop: async (acceptedFiles, _fileRejections, event) => {
@@ -240,41 +250,42 @@ export function ObjectBrowserView({
 
   return (
     <div>
-      <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
-        {/* Back Button */}
-        <Button variant="secondary" onClick={onBackToBuckets} className="text-sm sm:text-base">
-          <ArrowLeft className="h-4 w-4" />
-          <span className="hidden sm:inline">Back to Buckets</span>
-          <span className="sm:hidden">Back</span>
-        </Button>
-
-        {/* Breadcrumb Navigation */}
-        <div className="flex items-center gap-2 text-xs sm:text-sm overflow-x-auto">
-          <Home className="h-4 w-4 text-muted-foreground" />
-          {getBreadcrumbs(currentPath).map((crumb, index) => (
-            <div key={index} className="flex items-center gap-2">
-              {index > 0 && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+      <div className="space-y-4 px-6 py-5 lg:px-8">
+        {/* Folder path */}
+        {currentPath && (
+        <nav aria-label="Folder" className="flex min-w-0 items-center gap-1 overflow-x-auto text-[13.5px]">
+          <button
+            onClick={() => onNavigateToFolder('')}
+            className={cn('shrink-0 rounded-sm px-1 font-mono text-[13px]', currentPath ? 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]' : 'font-medium')}
+          >
+            {bucketName}
+          </button>
+          {getBreadcrumbs(currentPath).filter((c) => c.path).map((crumb, index, all) => (
+            <span key={crumb.path} className="flex shrink-0 items-center gap-1">
+              <span aria-hidden className="text-[var(--muted-foreground)]">/</span>
               <button
                 onClick={() => onNavigateToFolder(crumb.path)}
-                className={
-                  index === getBreadcrumbs(currentPath).length - 1
-                    ? 'font-medium'
-                    : 'text-muted-foreground hover:text-foreground'
-                }
+                aria-current={index === all.length - 1 ? 'location' : undefined}
+                className={cn(
+                  'rounded-sm px-1 font-mono text-[13px]',
+                  index === all.length - 1 ? 'font-medium' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
+                )}
               >
                 {crumb.label}
               </button>
-            </div>
+            </span>
           ))}
-        </div>
+        </nav>
+        )}
 
         {/* Toolbar */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           <div className="flex flex-1 items-center gap-2 max-w-full sm:max-w-md">
             <div className="relative flex-1">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[var(--muted-foreground)]" />
               <Input
-                placeholder={deepSearch ? 'Deep search names…' : 'Search by name prefix…'}
+                placeholder={deepSearch ? 'Find names anywhere in this folder and below…' : 'Filter by name prefix…'}
+                aria-label="Search objects"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="pl-8"
@@ -302,7 +313,8 @@ export function ObjectBrowserView({
                 onClick={handleRequestBulkDelete}
                 disabled={selectedCount === 0}
                 title={selectedCount === 0 ? 'Select items to delete' : `Delete ${selectedCount} selected item(s)`}
-                className="bg-transparent border border-red-500 text-red-500 hover:bg-red-500/5 flex-1 sm:flex-initial"
+                variant="secondary"
+                className="flex-1 text-[var(--destructive)] hover:border-[var(--destructive)] sm:flex-initial"
               >
                 <Trash className="h-4 w-4" />
                 <span className="hidden sm:inline">{selectedCount === 0 ? 'Delete' : `Delete ${selectedCount} item${selectedCount !== 1 ? 's' : ''}`}</span>
@@ -314,13 +326,24 @@ export function ObjectBrowserView({
                 <span className="hidden sm:inline">Upload</span>
               </Button>
             )}
-            {onCreateDirectory && (
-              <Button onClick={() => setCreateDirDialogOpen(true)} className="flex-1 sm:flex-initial">
-                <FolderPlus className="h-4 w-4" />
-                <span className="hidden sm:inline">Add Directory</span>
+            {onUploadFiles && (
+              <Button
+                variant="secondary"
+                onClick={() => setLinkTarget({ key: currentPath, kind: 'upload' })}
+                className="flex-1 sm:flex-initial"
+                title="Let someone without an account upload a file"
+              >
+                <Link2 className="h-4 w-4" />
+                <span className="hidden sm:inline">Upload link</span>
               </Button>
             )}
-            <Button variant="secondary" size="icon" onClick={onRefresh} title="Refresh" disabled={isRefreshing}>
+            {onCreateDirectory && (
+              <Button variant="secondary" onClick={() => setCreateDirDialogOpen(true)} className="flex-1 sm:flex-initial">
+                <FolderPlus className="h-4 w-4" />
+                <span className="hidden sm:inline">New folder</span>
+              </Button>
+            )}
+            <Button variant="secondary" size="icon" onClick={onRefresh} title="Refresh" aria-label="Refresh" disabled={isRefreshing}>
               <RotateCwIcon className={`h-4 w-4 transition-transform duration-500 ${isRefreshing ? 'animate-spin' : ''}`} />
             </Button>
           </div>
@@ -328,81 +351,55 @@ export function ObjectBrowserView({
 
         {/* Upload Zone */}
         {onUploadFiles && showUploadZone && uploadTasks.length === 0 && (
-          <div className="border rounded-lg p-6 bg-muted/30 space-y-4">
-            <div className="flex gap-6">
-              <div className="flex-shrink-0 flex items-center justify-center">
-                <div className="w-20 h-20 bg-primary/10 rounded-lg flex items-center justify-center">
-                  <svg
-                    className="w-12 h-12 text-primary"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="17 8 12 3 7 8" />
-                    <line x1="12" y1="3" x2="12" y2="15" />
-                  </svg>
-                </div>
-              </div>
-
-              <div className="flex-1 space-y-3">
-                <div
-                  {...getRootProps()}
-                  className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-                    isDragActive
-                      ? 'border-primary bg-primary/5'
-                      : 'border-muted-foreground/25 hover:border-muted-foreground/50'
-                  }`}
-                >
-                  <input {...getInputProps()} />
-                  <p className="text-sm">
-                    Drag and drop files/folders or{' '}
-                    <label
-                      htmlFor="file-input"
-                      className="font-medium text-primary hover:underline cursor-pointer"
-                    >
-                      select files
-                    </label>
-                    {' / '}
-                    <label
-                      htmlFor="folder-input"
-                      className="font-medium text-primary hover:underline cursor-pointer"
-                    >
-                      select folder
-                    </label>
-                  </p>
-                  <input
-                    id="file-input"
-                    type="file"
-                    multiple
-                    onChange={(e) => {
-                      if (e.target.files) {
-                        const files = Array.from(e.target.files);
-                        uploadFiles(files);
-                        e.target.value = '';
-                      }
-                    }}
-                    style={{ display: 'none' }}
-                  />
-                  <input
-                    id="folder-input"
-                    type="file"
-                    {...({ webkitdirectory: '', directory: '', mozdirectory: '' } as unknown as React.InputHTMLAttributes<HTMLInputElement>)}
-                    onChange={(e) => {
-                      if (e.target.files) {
-                        const files = Array.from(e.target.files);
-                        uploadFiles(files);
-                        e.target.value = '';
-                      }
-                    }}
-                    style={{ display: 'none' }}
-                  />
-                </div>
-              </div>
-            </div>
+          <div
+            {...getRootProps()}
+            className={cn(
+              'rounded-md border-2 border-dashed px-6 py-8 text-center text-[13.5px] transition-colors',
+              isDragActive ? 'border-[var(--signal)] bg-[var(--signal-soft)]' : 'border-[var(--input)] bg-[var(--card)]',
+            )}
+          >
+            <input {...getInputProps()} />
+            <Upload className="mx-auto mb-2 h-5 w-5 text-[var(--muted-foreground)]" />
+            <p>
+              Drop files or folders here, or{' '}
+              <label htmlFor="file-input" className="cursor-pointer font-medium underline decoration-[var(--signal)] decoration-2 underline-offset-4">
+                choose files
+              </label>
+              {' or '}
+              <label htmlFor="folder-input" className="cursor-pointer font-medium underline decoration-[var(--signal)] decoration-2 underline-offset-4">
+                a folder
+              </label>
+              .
+            </p>
+            <p className="mt-1 text-[12.5px] text-[var(--muted-foreground)]">
+              Uploads go to <span className="font-mono">{bucketName}/{currentPath}</span>
+            </p>
+            <input
+              id="file-input"
+              type="file"
+              multiple
+              onChange={(e) => {
+                if (e.target.files) {
+                  const files = Array.from(e.target.files);
+                  uploadFiles(files);
+                  e.target.value = '';
+                }
+              }}
+              style={{ display: 'none' }}
+            />
+            <input
+              id="folder-input"
+              type="file"
+              {...({ webkitdirectory: '', directory: '', mozdirectory: '' } as unknown as React.InputHTMLAttributes<HTMLInputElement>)}
+              onChange={(e) => {
+                if (e.target.files) {
+                  const files = Array.from(e.target.files);
+                  uploadFiles(files);
+                  e.target.value = '';
+                }
+              }}
+              style={{ display: 'none' }}
+            />
           </div>
         )}
 
@@ -412,30 +409,19 @@ export function ObjectBrowserView({
         {/* Objects Table with Drag & Drop */}
         <div
           {...getRootProps()}
-          className={`relative border rounded-lg transition-all duration-200 overflow-visible ${
-            isDragActive
-              ? 'border-primary bg-primary/5 border-2 shadow-lg'
-              : 'border-border'
-          }`}
+          className={cn(
+            'relative overflow-visible rounded-md border bg-[var(--card)] transition-colors',
+            isDragActive ? 'border-[var(--signal)]' : 'border-[var(--border)]',
+          )}
         >
           <input {...getInputProps()} />
 
-          {/* Drag & Drop Overlay */}
           {isDragActive && (
-            <div className="absolute inset-0 z-50 bg-primary/10 backdrop-blur-sm rounded-lg flex items-center justify-center pointer-events-none">
-              <div className="bg-background/95 border-2 border-primary border-dashed rounded-lg p-8 shadow-xl">
-                <div className="flex flex-col items-center gap-4">
-                  <div className="relative">
-                    <Upload className="h-16 w-16 text-primary animate-bounce" />
-                    <div className="absolute inset-0 h-16 w-16 text-primary opacity-30 animate-ping">
-                      <Upload className="h-16 w-16" />
-                    </div>
-                  </div>
-                  <div className="text-center space-y-2">
-                    <p className="text-lg font-semibold text-primary">Drop files here to upload</p>
-                    <p className="text-sm text-muted-foreground">Files will be uploaded to {currentPath || 'root'}</p>
-                  </div>
-                </div>
+            <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center rounded-md bg-[color-mix(in_srgb,var(--background)_82%,transparent)]">
+              <div className="hatch rounded-md border-2 border-dashed border-[var(--signal)] bg-[var(--card)] px-8 py-6 text-center">
+                <Upload className="mx-auto mb-2 h-6 w-6" />
+                <p className="type-heading text-[16px]">Drop to upload</p>
+                <p className="mt-1 font-mono text-[12.5px] text-[var(--muted-foreground)]">{bucketName}/{currentPath}</p>
               </div>
             </div>
           )}
@@ -460,6 +446,9 @@ export function ObjectBrowserView({
               setDeleteObjectDialogOpen(true);
             } : undefined}
             onDeleteFolder={onDeleteMultipleObjects ? (obj) => handleDeleteFolder(obj.key) : undefined}
+            onCopy={canCopy ? (obj) => setCopyTarget({ key: obj.key, mode: 'copy' }) : undefined}
+            onMove={canMove ? (obj) => setCopyTarget({ key: obj.key, mode: 'move' }) : undefined}
+            onShare={(obj) => setLinkTarget({ key: obj.key, kind: 'download' })}
             onToggleFileSelection={handleToggleFileSelection}
             onToggleFolderSelection={handleToggleFolderSelection}
             onSelectAll={handleSelectAll}
@@ -480,6 +469,22 @@ export function ObjectBrowserView({
           onCreateDirectory={onCreateDirectory}
         />
       )}
+
+      <CopyMoveDialog
+        open={copyTarget !== null}
+        onOpenChange={(o) => !o && setCopyTarget(null)}
+        bucketName={bucketName}
+        sourceKey={copyTarget?.key ?? ''}
+        mode={copyTarget?.mode ?? 'copy'}
+        onDone={() => void onRefresh()}
+      />
+      <LinkDialog
+        open={linkTarget !== null}
+        onOpenChange={(o) => !o && setLinkTarget(null)}
+        bucketName={bucketName}
+        kind={linkTarget?.kind ?? 'download'}
+        objectKey={linkTarget?.key ?? ''}
+      />
 
       {/* Delete Object Dialog */}
       <DeleteObjectDialog
