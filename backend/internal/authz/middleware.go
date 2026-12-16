@@ -84,11 +84,22 @@ func BucketFromBody() ScopeResolver {
 
 // BucketFromBodyField reads the bucket name from a JSON body field, falling
 // back to the URL parameter fallbackParam when the field is empty.
+//
+// The body is decoded into a struct carrying the same json tag as the
+// handler's request type, never into a map: struct decoding matches keys
+// case-insensitively and keeps the last duplicate, and the resolver has to
+// see exactly the value the handler will act on. A map lookup would read
+// "destinationBucket" while the handler happily binds "DESTINATIONBUCKET".
 func BucketFromBodyField(field, fallbackParam string) ScopeResolver {
+	typ := reflect.StructOf([]reflect.StructField{{
+		Name: "Value",
+		Type: reflect.TypeFor[string](),
+		Tag:  reflect.StructTag(`json:"` + field + `"`),
+	}})
 	return func(c fiber.Ctx) Resource {
-		var req map[string]any
-		if err := c.Bind().JSON(&req); err == nil {
-			if v, ok := req[field].(string); ok && v != "" {
+		req := reflect.New(typ)
+		if err := c.Bind().JSON(req.Interface()); err == nil {
+			if v := req.Elem().Field(0).String(); v != "" {
 				return Resource{Bucket: v}
 			}
 		}

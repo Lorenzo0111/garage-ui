@@ -55,6 +55,13 @@ func TestEveryAPIRouteDeclaresPermission(t *testing.T) {
 // team policy, not as the synthetic admin.
 func newEnabledPolicyFixture(t *testing.T) (*routeFixture, string) {
 	t.Helper()
+	return newPolicyFixture(t, []string{"bucket.list", "object.list", "object.read"})
+}
+
+// newPolicyFixture is newEnabledPolicyFixture with the team's permissions on
+// "allowed-" buckets chosen by the caller.
+func newPolicyFixture(t *testing.T, perms []string) (*routeFixture, string) {
+	t.Helper()
 
 	cfg := &config.Config{
 		Server: config.ServerConfig{
@@ -75,7 +82,7 @@ func newEnabledPolicyFixture(t *testing.T) (*routeFixture, string) {
 				ClaimValues: []string{"g-t"},
 				Bindings: []config.BindingConfig{{
 					BucketPrefixes: []string{"allowed-"},
-					Permissions:    []string{"bucket.list", "object.list", "object.read"},
+					Permissions:    perms,
 				}},
 			}},
 		},
@@ -314,6 +321,71 @@ func TestCopyRoute_RequiresWriteOnDestination(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/buckets/allowed-a/objects/copy",
 		strings.NewReader(`{"sourceKey":"a","destinationKey":"b"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := f.App.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != http.StatusForbidden || called {
+		t.Fatalf("status %d called=%v, want 403 without reaching S3", resp.StatusCode, called)
+	}
+}
+
+// TestCopyRoute_DestinationCannotBeSmuggled covers JSON spellings where the
+// authz resolver and the handler could disagree on the destination bucket:
+// encoding/json matches struct fields case-insensitively and keeps the last
+// duplicate, so the resolver must read the body the same way the handler does.
+func TestCopyRoute_DestinationCannotBeSmuggled(t *testing.T) {
+	f, token := newPolicyFixture(t, []string{"bucket.list", "object.list", "object.read", "object.write", "object.delete"})
+	var gotDst string
+	f.S3.CopyObjectFn = func(_ context.Context, _ string, req models.CopyObjectRequest) (*models.CopyObjectResponse, error) {
+		gotDst = req.DestinationBucket
+		return &models.CopyObjectResponse{Copied: 1}, nil
+	}
+	post := func(body string) int {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/buckets/allowed-a/objects/copy", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		resp, err := f.App.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp.StatusCode
+	}
+
+	for _, body := range []string{
+		`{"sourceKey":"a","destinationKey":"b","destinationbucket":"secret"}`,
+		`{"sourceKey":"a","destinationKey":"b","DESTINATIONBUCKET":"secret"}`,
+		`{"sourceKey":"a","destinationKey":"b","destinationBucket":"allowed-b","DestinationBucket":"secret"}`,
+		`{"sourceKey":"a","destinationKey":"b","destinationBucket":"secret"}`,
+	} {
+		gotDst = ""
+		if code := post(body); code != http.StatusForbidden || gotDst != "" {
+			t.Errorf("body %s: status %d, S3 destination %q; want 403 without reaching S3", body, code, gotDst)
+		}
+	}
+
+	// The legitimate spellings still work.
+	if code := post(`{"sourceKey":"a","destinationKey":"b","destinationBucket":"allowed-b"}`); code != http.StatusOK || gotDst != "allowed-b" {
+		t.Errorf("cross-bucket copy inside scope: status %d, destination %q", code, gotDst)
+	}
+	if code := post(`{"sourceKey":"a","destinationKey":"b"}`); code != http.StatusOK {
+		t.Errorf("same-bucket copy: status %d", code)
+	}
+}
+
+// TestCopyRoute_MoveNeedsDeleteOnSource: a move removes the source objects.
+func TestCopyRoute_MoveNeedsDeleteOnSource(t *testing.T) {
+	f, token := newPolicyFixture(t, []string{"bucket.list", "object.list", "object.read", "object.write"})
+	called := false
+	f.S3.CopyObjectFn = func(context.Context, string, models.CopyObjectRequest) (*models.CopyObjectResponse, error) {
+		called = true
+		return &models.CopyObjectResponse{Copied: 1}, nil
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/buckets/allowed-a/objects/copy",
+		strings.NewReader(`{"sourceKey":"a","destinationKey":"b","MOVE":true}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := f.App.Test(req)

@@ -290,9 +290,19 @@ func (h *BucketConfigHandler) CopyObject(c fiber.Ctx) error {
 		return badRequest(c, "Invalid request body: "+err.Error())
 	}
 	src := c.Params("bucket")
-	// A move deletes the source, so it also needs object.delete there.
-	if req.Move {
-		if subj, ok := authz.SubjectFrom(c); ok {
+	dst := req.DestinationBucket
+	if dst == "" {
+		dst = src
+	}
+	if subj, ok := authz.SubjectFrom(c); ok {
+		// The route's Require already checked the destination; check again
+		// against the bound request so a resolver/handler disagreement on
+		// the body can never widen access.
+		if d := authz.Decide(subj, authz.PermObjectWrite, authz.Resource{Bucket: dst}); !d.Allow {
+			return c.Status(fiber.StatusForbidden).JSON(models.ErrorResponse(models.ErrCodeForbidden, "Missing permission: "+authz.PermObjectWrite))
+		}
+		// A move deletes the source, so it also needs object.delete there.
+		if req.Move {
 			if d := authz.Decide(subj, authz.PermObjectDelete, authz.Resource{Bucket: src}); !d.Allow {
 				return c.Status(fiber.StatusForbidden).JSON(models.ErrorResponse(models.ErrCodeForbidden, "Missing permission: "+authz.PermObjectDelete))
 			}
